@@ -35,14 +35,14 @@ const navItems: NavItemConfig[] = [
   { label: 'Early Deals', href: '/early-deals', dropdown: 'early' },
   { label: 'Holiday Deals', href: '/holiday-deals', dropdown: 'holiday' },
   { label: 'Special Products', href: '/special-products', dropdown: 'special' },
-  { label: 'Coupons', href: '/coupons' },
+  // { label: 'Coupons', href: '/coupons' },
   { label: 'Orders', href: '/orders', dropdown: 'orders' },
   { label: 'Buy Again', href: '/buy-again', dropdown: 'buy-again' },
   { label: 'Browsing History', href: '/browsing-history', dropdown: 'history' },
   { label: 'Toys & Games', href: '/toys-and-games', dropdown: 'toys' },
   { label: 'Groceries', href: '/groceries', dropdown: 'groceries' },
+  { label: 'Become a Seller', href: '/seller' },
   { label: 'Customer Service', href: '/customer-service' },
-  { label: 'Sell', href: '/seller' },
 ];
 
 export default function TopNavLinks() {
