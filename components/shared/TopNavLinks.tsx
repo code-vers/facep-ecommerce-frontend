@@ -40,7 +40,7 @@ const navItems: NavItemConfig[] = [
   { label: 'Buy Again', href: '/buy-again', dropdown: 'buy-again' },
   { label: 'Browsing History', href: '/browsing-history', dropdown: 'history' },
   { label: 'Toys & Games', href: '/toys-and-games', dropdown: 'toys' },
-  { label: 'Groceries', href: '/groceries', dropdown: 'groceries' },
+  // { label: 'Groceries', href: '/groceries', dropdown: 'groceries' },
   { label: 'Become a Seller', href: '/seller' },
   { label: 'Customer Service', href: '/customer-service' },
 ];
