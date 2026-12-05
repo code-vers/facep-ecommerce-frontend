@@ -24,6 +24,9 @@ import {
   batchUpdateToysAndGames,
   updateProductGroceryStatus,
   batchUpdateGroceries,
+  getBulkImportReference,
+  previewBulkProductCsv,
+  commitBulkProductCsv,
   type Product,
   type ProductQueryParams,
 } from '@/lib/api/product';
@@ -265,6 +268,30 @@ export const useUpdateProductStatus = () => useProductMutation(updateProductStat
 export const useUpdateProductPromotion = () => useProductMutation(updateProductPromotion);
 export const useRemoveProductPromotion = () => useProductMutation(removeProductPromotion);
 export const useDeleteProduct = () => useProductMutation(deleteProduct);
+
+export const useBulkImportReference = (enabled: boolean = true) => {
+  const { session } = useAuth();
+  return useQuery({
+    queryKey: ['products', 'bulk-import-reference'],
+    queryFn: getBulkImportReference,
+    enabled: enabled && Boolean(session?.user?.id),
+  });
+};
+
+export const usePreviewBulkProductCsv = () =>
+  useMutation({
+    mutationFn: previewBulkProductCsv,
+  });
+
+export const useCommitBulkProductCsv = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: commitBulkProductCsv,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
+  });
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Carousel Mapping & Homepage Hooks

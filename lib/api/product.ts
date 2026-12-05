@@ -408,3 +408,148 @@ export const batchUpdateGroceries = async ({
   );
   return data.data;
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Bulk CSV Product Import
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface BulkImportReferenceData {
+  categories: Array<{
+    id: string;
+    name: string;
+    subcategories: Array<{ id: string; name: string; categoryId: string }>;
+  }>;
+  shippingZones: Array<{
+    id: string;
+    zoneName: string;
+    countries: string;
+    isFreeShipping: boolean;
+  }>;
+  couriers: Array<{
+    id: string;
+    name: string;
+    deliveryTime: string;
+  }>;
+}
+
+export interface BulkFieldError {
+  field: string;
+  message: string;
+}
+
+export interface BulkRowError {
+  rowNumbers: number[];
+  sku: string;
+  name: string;
+  fieldErrors: BulkFieldError[];
+  rawRows: Array<Record<string, string>>;
+}
+
+export interface BulkImportPreviewProduct {
+  rowNumbers: number[];
+  sku: string;
+  name: string;
+  categoryName: string;
+  subcategoryName?: string;
+  thumbnail: string;
+  basePrice: number;
+  stockQuantity: number;
+  hasVariants: boolean;
+  variantCount: number;
+  shippingFeeType: string;
+}
+
+export interface BulkImportPreviewResult {
+  summary: {
+    totalRows: number;
+    totalProducts: number;
+    validCount: number;
+    errorCount: number;
+  };
+  validProducts: BulkImportPreviewProduct[];
+  errors: BulkRowError[];
+}
+
+export interface BulkImportCommitResult {
+  summary: {
+    totalRows: number;
+    totalProducts: number;
+    createdCount: number;
+    skippedErrorCount: number;
+    failedDuringSaveCount: number;
+  };
+  createdProducts: Array<{
+    id: string;
+    name: string;
+    sku: string;
+    slug: string;
+    rowNumbers: number[];
+  }>;
+  errors: BulkRowError[];
+}
+
+export interface BulkUploadedImage {
+  originalName: string;
+  url: string;
+}
+
+export const getBulkImportReference = async (): Promise<BulkImportReferenceData> => {
+  const { data } = await apiClient.get<ApiResponse<BulkImportReferenceData>>(
+    '/products/bulk-import/reference',
+  );
+  return data.data;
+};
+
+export const previewBulkProductCsv = async ({
+  file,
+  imageMap,
+}: {
+  file: File;
+  imageMap?: Record<string, string>;
+}): Promise<BulkImportPreviewResult> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  if (imageMap && Object.keys(imageMap).length > 0) {
+    formData.append('imageMap', JSON.stringify(imageMap));
+  }
+  const { data } = await apiClient.post<ApiResponse<BulkImportPreviewResult>>(
+    '/products/bulk-import/preview',
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  );
+  return data.data;
+};
+
+export const commitBulkProductCsv = async ({
+  file,
+  imageMap,
+  skipInvalidRows = true,
+}: {
+  file: File;
+  imageMap?: Record<string, string>;
+  skipInvalidRows?: boolean;
+}): Promise<BulkImportCommitResult> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('skipInvalidRows', String(skipInvalidRows));
+  if (imageMap && Object.keys(imageMap).length > 0) {
+    formData.append('imageMap', JSON.stringify(imageMap));
+  }
+  const { data } = await apiClient.post<ApiResponse<BulkImportCommitResult>>(
+    '/products/bulk-import/commit',
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  );
+  return data.data;
+};
+
+export const uploadBulkProductImages = async (files: File[]): Promise<BulkUploadedImage[]> => {
+  const formData = new FormData();
+  files.forEach((f) => formData.append('files', f));
+  const { data } = await apiClient.post<ApiResponse<BulkUploadedImage[]>>(
+    '/uploads/bulk-products',
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  );
+  return data.data;
+};
