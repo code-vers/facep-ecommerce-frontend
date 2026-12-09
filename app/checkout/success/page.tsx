@@ -3,14 +3,32 @@
 import { CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, Suspense } from 'react';
+import { useEffect, useRef, Suspense } from 'react';
 import { useCartStore } from '@/contexts/CartContext';
 
 function SuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const orderId = searchParams.get('order') || 'Order Confirmed';
+  const rawOrderParam = searchParams.get('order');
   const { selectedItems, removeFromCart, clearSelection } = useCartStore();
+  const confirmedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!rawOrderParam || confirmedRef.current === rawOrderParam) return;
+    confirmedRef.current = rawOrderParam;
+
+    fetch(
+      `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1'}/checkout/confirm-payment`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderNumber: rawOrderParam }),
+      },
+    ).catch(() => {
+      // Non-blocking: webhook handles payment confirmation asynchronously as well
+    });
+  }, [rawOrderParam]);
 
   useEffect(() => {
     if (selectedItems.length > 0) {

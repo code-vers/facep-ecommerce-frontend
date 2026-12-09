@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Eye, FileDown, Search, Trash2, X, AlertTriangle } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
+import { toast } from "sonner";
 
 type OrderStatus =
   | "PENDING_PAYMENT"
@@ -115,6 +116,10 @@ export default function OrdersTable() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dashboard-orders"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-orders-stats"] });
+      toast.success("Order status updated and notification sent to customer.");
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Failed to update order status");
     },
   });
 
