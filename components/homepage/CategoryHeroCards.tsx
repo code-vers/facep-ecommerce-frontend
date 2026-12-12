@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -80,33 +80,147 @@ export default function CategoryHeroCards() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { data: categoriesData } = useCategories(1, 10);
 
-  const apiCategories: HeroCardItem[] = (categoriesData?.data || []).map(
-    (cat, idx) => ({
-      name: cat.name,
-      image: cat.imageUrl
-        ? getImageUrl(cat.imageUrl)
-        : FALLBACK_HERO_CATEGORIES[idx]?.image || "/banner.png",
-      href: `/products?category=${encodeURIComponent(cat.name)}`,
-    }),
+  // Ensure total of exactly 10 cards, then triple for seamless infinite loop
+  const cards: HeroCardItem[] = useMemo(() => {
+    const apiCategories: HeroCardItem[] = (categoriesData?.data || []).map(
+      (cat, idx) => ({
+        name: cat.name,
+        image: cat.imageUrl
+          ? getImageUrl(cat.imageUrl)
+          : FALLBACK_HERO_CATEGORIES[idx]?.image || "/banner.png",
+        href: `/products?category=${encodeURIComponent(cat.name)}`,
+      }),
+    );
+
+    return [
+      ...apiCategories,
+      ...FALLBACK_HERO_CATEGORIES.slice(apiCategories.length),
+    ].slice(0, 10);
+  }, [categoriesData]);
+
+  const loopedCards = useMemo(() => [...cards, ...cards, ...cards], [cards]);
+
+  const isPausedRef = useRef(false);
+  const pauseUntilRef = useRef(0);
+  const fracRef = useRef(0);
+  const smoothScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isButtonScrollingRef = useRef(false);
+
+  const getSingleSetWidth = useCallback(
+    (el: HTMLDivElement): number => {
+      const first = el.children[0] as HTMLElement | undefined;
+      const secondSetFirst = el.children[cards.length] as HTMLElement | undefined;
+      if (first && secondSetFirst) {
+        return secondSetFirst.offsetLeft - first.offsetLeft;
+      }
+      return el.scrollWidth / 3;
+    },
+    [cards.length],
   );
 
-  // Ensure total of exactly 10 cards
-  const cards: HeroCardItem[] = [
-    ...apiCategories,
-    ...FALLBACK_HERO_CATEGORIES.slice(apiCategories.length),
-  ].slice(0, 10);
+  const normalizeScrollPosition = useCallback(
+    (el: HTMLDivElement) => {
+      const setWidth = getSingleSetWidth(el);
+      if (setWidth <= 0) return;
+
+      if (el.scrollLeft >= setWidth * 2) {
+        el.scrollLeft -= setWidth;
+      } else if (el.scrollLeft < setWidth * 0.25) {
+        el.scrollLeft += setWidth;
+      }
+    },
+    [getSingleSetWidth],
+  );
+
+  // Initialize scroll position at the start of the middle copy & run smooth auto-scroll
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || cards.length === 0) return;
+
+    const initSetWidth = getSingleSetWidth(el);
+    if (initSetWidth > 0 && el.scrollLeft < initSetWidth * 0.25) {
+      el.scrollLeft = initSetWidth;
+    }
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    const speedPxPerSec = 55;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+
+      if (
+        !isPausedRef.current &&
+        !isButtonScrollingRef.current &&
+        Date.now() >= pauseUntilRef.current
+      ) {
+        fracRef.current += speedPxPerSec * dt;
+        if (fracRef.current >= 1) {
+          const step = Math.trunc(fracRef.current);
+          fracRef.current -= step;
+          el.scrollLeft += step;
+          normalizeScrollPosition(el);
+        }
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (smoothScrollTimerRef.current) {
+        clearTimeout(smoothScrollTimerRef.current);
+      }
+    };
+  }, [cards.length, getSingleSetWidth, normalizeScrollPosition]);
+
+  const handleManualScrollEvent = () => {
+    const el = scrollRef.current;
+    if (!el || isButtonScrollingRef.current) return;
+    normalizeScrollPosition(el);
+  };
 
   const scroll = (direction: "left" | "right") => {
-    if (scrollRef.current) {
-      const cardWidth =
-        window.innerWidth < 640 ? 220 : window.innerWidth < 768 ? 250 : 300;
-      const cardGap = 5;
-      const scrollAmount = (cardWidth + cardGap) * 2;
-      scrollRef.current.scrollBy({
-        left: direction === "left" ? -scrollAmount : scrollAmount,
-        behavior: "smooth",
-      });
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const cardWidth =
+      window.innerWidth < 640 ? 220 : window.innerWidth < 768 ? 250 : 300;
+    const cardGap = 5;
+    const scrollAmount = (cardWidth + cardGap) * 2;
+
+    pauseUntilRef.current = Date.now() + 2500;
+    isButtonScrollingRef.current = true;
+    fracRef.current = 0;
+
+    // Ensure room exists before starting smooth arrow scroll
+    const setWidth = getSingleSetWidth(el);
+    if (setWidth > 0) {
+      if (direction === "left" && el.scrollLeft < scrollAmount + 16) {
+        el.scrollLeft += setWidth;
+      } else if (
+        direction === "right" &&
+        el.scrollLeft + el.clientWidth + scrollAmount > setWidth * 3 - 16
+      ) {
+        el.scrollLeft -= setWidth;
+      }
     }
+
+    el.scrollBy({
+      left: direction === "left" ? -scrollAmount : scrollAmount,
+      behavior: "smooth",
+    });
+
+    if (smoothScrollTimerRef.current) {
+      clearTimeout(smoothScrollTimerRef.current);
+    }
+    smoothScrollTimerRef.current = setTimeout(() => {
+      isButtonScrollingRef.current = false;
+      normalizeScrollPosition(el);
+    }, 550);
   };
 
   return (
@@ -115,7 +229,28 @@ export default function CategoryHeroCards() {
       className="w-full bg-white pt-2 pb-2 md:pt-3 md:pb-3"
     >
       <div className="mx-auto w-full max-w-[1760px] px-4 sm:px-6 lg:px-10">
-        <div className="relative group/hero">
+        <div
+          className="relative group/hero"
+          onMouseEnter={() => {
+            isPausedRef.current = true;
+          }}
+          onMouseLeave={() => {
+            isPausedRef.current = false;
+          }}
+          onTouchStart={() => {
+            isPausedRef.current = true;
+          }}
+          onTouchEnd={() => {
+            isPausedRef.current = false;
+            pauseUntilRef.current = Date.now() + 1800;
+          }}
+          onFocusCapture={() => {
+            isPausedRef.current = true;
+          }}
+          onBlurCapture={() => {
+            isPausedRef.current = false;
+          }}
+        >
           {/* Previous Arrow Button */}
           <button
             type="button"
@@ -129,10 +264,11 @@ export default function CategoryHeroCards() {
           {/* Cards Track */}
           <div
             ref={scrollRef}
-            className="flex overflow-x-auto scroll-smooth pt-1 pb-3 px-1 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            onScroll={handleManualScrollEvent}
+            className="flex overflow-x-auto pt-1 pb-3 px-1 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
             style={{ gap: '5px' }}
           >
-            {cards.map((card, index) => (
+            {loopedCards.map((card, index) => (
               <Link
                 key={`${card.name}-${index}`}
                 href={card.href}
