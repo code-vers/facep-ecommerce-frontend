@@ -15,6 +15,7 @@ import {
   Lock,
   Share2,
   Maximize2,
+  Play,
   X,
   Tag,
 } from 'lucide-react';
@@ -137,6 +138,9 @@ const formatBulletPoint = (text: string) => {
   return text;
 };
 
+const VIDEO_URL_REGEX = /\.(mp4|webm|mov|m4v|ogv|ogg)(\?|#|$)/i;
+const isVideoUrl = (url?: string | null) => Boolean(url && VIDEO_URL_REGEX.test(url));
+
 export default function PublicProductDetail({ product }: { product: Product }) {
   const [selectedImage, setSelectedImage] = useState(product.thumbnail);
   const [selectedVariantId, setSelectedVariantId] = useState(product.variants[0]?.id ?? '');
@@ -191,17 +195,30 @@ export default function PublicProductDetail({ product }: { product: Product }) {
     [product.variants],
   );
 
-  const images = useMemo(
-    () =>
-      [
-        ...new Set([
-          product.thumbnail,
-          ...product.previewImages,
-          ...product.variants.map((v) => v.image).filter(Boolean),
-        ]),
-      ].filter(Boolean) as string[],
-    [product],
-  );
+  const mediaItems = useMemo(() => {
+    const items: Array<{ type: 'image' | 'video'; url: string }> = [];
+    const seen = new Set<string>();
+
+    const imageCandidates = [
+      product.thumbnail,
+      ...(product.previewImages || []),
+      ...product.variants.map((v) => v.image).filter(Boolean),
+    ].filter(Boolean) as string[];
+
+    for (const url of imageCandidates) {
+      if (seen.has(url)) continue;
+      seen.add(url);
+      items.push({ type: isVideoUrl(url) ? 'video' : 'image', url });
+    }
+
+    for (const videoUrl of product.previewVideos || []) {
+      if (!videoUrl || seen.has(videoUrl)) continue;
+      seen.add(videoUrl);
+      items.push({ type: 'video', url: videoUrl });
+    }
+
+    return items;
+  }, [product]);
 
   const handleSelectVariant = (key: 'size' | 'color' | 'material' | 'storage', value: string) => {
     const current = selectedVariant || product.variants[0];
@@ -212,19 +229,30 @@ export default function PublicProductDetail({ product }: { product: Product }) {
 
     if (target) {
       setSelectedVariantId(target.id!);
-      if (target.image) setSelectedImage(target.image);
+      if (target.image) {
+        setSelectedImage(target.image);
+        setImgError(false);
+      }
     }
   };
 
-  const handleSelectThumbnail = (img: string) => {
-    setSelectedImage(img);
-    const matchingVariant = product.variants.find((v) => v.image === img);
+  const handleSelectThumbnail = (mediaUrl: string) => {
+    setSelectedImage(mediaUrl);
+    setImgError(false);
+    const matchingVariant = product.variants.find((v) => v.image === mediaUrl);
     if (matchingVariant?.id) {
       setSelectedVariantId(matchingVariant.id);
     }
   };
 
-  const activeMainImage = selectedImage || selectedVariant?.image || product.thumbnail;
+  const activeMainMediaUrl = selectedImage || selectedVariant?.image || product.thumbnail;
+  const activeMediaItem =
+    mediaItems.find((item) => item.url === activeMainMediaUrl) ||
+    ({
+      type: isVideoUrl(activeMainMediaUrl) ? 'video' : 'image',
+      url: activeMainMediaUrl,
+    } as const);
+  const isShowingVideo = activeMediaItem.type === 'video';
 
   const isOutOfStock =
     product.stockStatus === 'OUT_OF_STOCK' ||
@@ -365,57 +393,93 @@ export default function PublicProductDetail({ product }: { product: Product }) {
       {/* Main Content Area */}
       <main className='mx-auto max-w-375 px-4 sm:px-6 lg:px-8 py-4 sm:py-6'>
         <div className='grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start min-w-0 max-w-full'>
-          {/* Left Column: Vertical Thumbnails + Main Image Showcase */}
-          <section aria-label="Product Images" className='lg:col-span-5 flex flex-col-reverse md:flex-row gap-3 items-start sticky top-36 self-start min-w-0 max-w-full z-10'>
+          {/* Left Column: Vertical Thumbnails + Main Image/Video Showcase */}
+          <section aria-label="Product Images and Videos" className='lg:col-span-5 flex flex-col-reverse md:flex-row gap-3 items-start sticky top-36 self-start min-w-0 max-w-full z-10'>
             {/* Vertical Thumbnails Column */}
-            {images.length > 1 && (
+            {mediaItems.length > 1 && (
               <div className='flex md:flex-col gap-2 overflow-x-auto md:overflow-y-auto max-h-135 scrollbar-none py-1 shrink-0 w-full md:w-auto'>
-                {images.map((img, idx) => {
-                  const isActive = activeMainImage === img;
+                {mediaItems.map((media, idx) => {
+                  const isActive = activeMediaItem.url === media.url;
                   return (
                     <button
-                      key={img + idx}
+                      key={media.url + idx}
                       type='button'
-                      onClick={() => handleSelectThumbnail(img)}
-                      onMouseEnter={() => handleSelectThumbnail(img)}
-                      className={`relative h-13 w-13 sm:h-14 sm:w-14 rounded-sm border overflow-hidden transition-all bg-white shrink-0 ${
+                      onClick={() => handleSelectThumbnail(media.url)}
+                      onMouseEnter={() => {
+                        if (media.type === 'image') handleSelectThumbnail(media.url);
+                      }}
+                      className={`relative h-13 w-13 sm:h-14 sm:w-14 rounded-sm border overflow-hidden transition-all shrink-0 cursor-pointer ${
+                        media.type === 'video' ? 'bg-black' : 'bg-white'
+                      } ${
                         isActive
                           ? 'border-[#007185] ring-2 ring-[#007185]/40 shadow-xs'
                           : 'border-gray-300 hover:border-gray-600'
                       }`}
+                      title={media.type === 'video' ? 'Play product video' : `Preview ${idx + 1}`}
                     >
-                      <Image
-                        src={imageUrl(img)}
-                        alt={`${product.name} preview thumbnail ${idx + 1}`}
-                        fill
-                        unoptimized
-                        className='object-contain p-0.5'
-                      />
+                      {media.type === 'video' ? (
+                        <>
+                          <video
+                            src={imageUrl(media.url)}
+                            muted
+                            playsInline
+                            preload='metadata'
+                            className='h-full w-full object-cover opacity-80'
+                          />
+                          <span className='absolute inset-0 flex flex-col items-center justify-center bg-black/35 text-white'>
+                            <Play size={16} className='fill-white text-white drop-shadow' />
+                            <span className='text-[9px] font-bold tracking-wide uppercase mt-0.5'>
+                              Video
+                            </span>
+                          </span>
+                        </>
+                      ) : (
+                        <Image
+                          src={imageUrl(media.url)}
+                          alt={`${product.name} preview thumbnail ${idx + 1}`}
+                          fill
+                          unoptimized
+                          className='object-contain p-0.5'
+                        />
+                      )}
                     </button>
                   );
                 })}
               </div>
             )}
 
-            {/* Main Showcase Image Box with Amazon Hover Lens Magnifier */}
+            {/* Main Showcase Box (Image with Hover Zoom OR Video Player) */}
             <div
-              className='relative flex-1 aspect-square w-full bg-white border border-gray-200 rounded-sm flex items-center justify-center p-4 cursor-crosshair group'
-              onMouseEnter={() => setIsZooming(true)}
+              className={`relative flex-1 aspect-square w-full border border-gray-200 rounded-sm flex items-center justify-center group ${
+                isShowingVideo ? 'bg-black overflow-hidden' : 'bg-white p-4 cursor-crosshair'
+              }`}
+              onMouseEnter={() => !isShowingVideo && setIsZooming(true)}
               onMouseLeave={() => setIsZooming(false)}
-              onMouseMove={handleMouseMove}
+              onMouseMove={(e) => !isShowingVideo && handleMouseMove(e)}
             >
-              <Image
-                src={imgError ? '/placeholder.png' : imageUrl(activeMainImage)}
-                alt={product.name}
-                fill
-                priority
-                unoptimized
-                onError={() => setImgError(true)}
-                className='object-contain p-2'
-              />
+              {isShowingVideo ? (
+                <video
+                  key={activeMediaItem.url}
+                  src={imageUrl(activeMediaItem.url)}
+                  controls
+                  playsInline
+                  preload='metadata'
+                  className='w-full h-full object-contain bg-black'
+                />
+              ) : (
+                <Image
+                  src={imgError ? '/placeholder.png' : imageUrl(activeMediaItem.url)}
+                  alt={product.name}
+                  fill
+                  priority
+                  unoptimized
+                  onError={() => setImgError(true)}
+                  className='object-contain p-2'
+                />
+              )}
 
               {/* Amazon Semi-Transparent Lens Grid Box */}
-              {isZooming && (
+              {!isShowingVideo && isZooming && (
                 <div
                   className='absolute z-20 pointer-events-none w-36 h-36 bg-[#007185]/20 border border-[#007185]/60 rounded-xs shadow-xs hidden md:block'
                   style={{
@@ -426,12 +490,12 @@ export default function PublicProductDetail({ product }: { product: Product }) {
               )}
 
               {/* Floating Magnified Zoom Window */}
-              {isZooming && (
+              {!isShowingVideo && isZooming && (
                 <div className='absolute left-[102%] top-0 z-50 w-140 h-140 bg-white border border-gray-300 shadow-2xl rounded-md overflow-hidden pointer-events-none hidden lg:block'>
                   <div
                     className='w-full h-full relative'
                     style={{
-                      backgroundImage: `url(${imageUrl(activeMainImage)})`,
+                      backgroundImage: `url(${imageUrl(activeMediaItem.url)})`,
                       backgroundPosition: `${zoomPos.x * 100}% ${zoomPos.y * 100}%`,
                       backgroundSize: '280%',
                       backgroundRepeat: 'no-repeat',
@@ -454,15 +518,17 @@ export default function PublicProductDetail({ product }: { product: Product }) {
                   type='button'
                   onClick={() => setLightboxOpen(true)}
                   className='p-2 rounded-full bg-white/90 shadow-md border border-gray-200 text-gray-700 hover:bg-gray-100 transition-colors'
-                  title='View full resolution image'
+                  title={isShowingVideo ? 'View fullscreen video' : 'View full resolution image'}
                 >
                   <Maximize2 size={16} />
                 </button>
               </div>
 
-              <div className='absolute bottom-3 left-3 text-xs text-gray-500 bg-white/80 px-2 py-1 rounded border border-gray-200 pointer-events-none'>
-                Hover to zoom | Click for full view
-              </div>
+              {!isShowingVideo && (
+                <div className='absolute bottom-3 left-3 text-xs text-gray-500 bg-white/80 px-2 py-1 rounded border border-gray-200 pointer-events-none'>
+                  Hover to zoom | Click for full view
+                </div>
+              )}
             </div>
           </section>
 
@@ -941,10 +1007,10 @@ export default function PublicProductDetail({ product }: { product: Product }) {
         </div>
       </main>
 
-      {/* Image Lightbox Modal */}
+      {/* Image / Video Lightbox Modal */}
       {lightboxOpen && (
         <div className='fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-xs'>
-          <div className='relative max-w-4xl w-full aspect-square bg-white rounded-lg p-4 overflow-hidden flex items-center justify-center'>
+          <div className={`relative max-w-4xl w-full aspect-square rounded-lg p-4 overflow-hidden flex items-center justify-center ${isShowingVideo ? 'bg-black' : 'bg-white'}`}>
             <button
               type='button'
               onClick={() => setLightboxOpen(false)}
@@ -952,13 +1018,23 @@ export default function PublicProductDetail({ product }: { product: Product }) {
             >
               <X size={20} />
             </button>
-            <Image
-              src={imageUrl(activeMainImage)}
-              alt={product.name}
-              fill
-              unoptimized
-              className='object-contain p-6'
-            />
+            {isShowingVideo ? (
+              <video
+                src={imageUrl(activeMediaItem.url)}
+                controls
+                autoPlay
+                playsInline
+                className='w-full h-full object-contain'
+              />
+            ) : (
+              <Image
+                src={imageUrl(activeMediaItem.url)}
+                alt={product.name}
+                fill
+                unoptimized
+                className='object-contain p-6'
+              />
+            )}
           </div>
         </div>
       )}

@@ -58,6 +58,7 @@ export interface Product {
   availableColors: string[];
   thumbnail: string;
   previewImages: string[];
+  previewVideos?: string[];
   hasVariants: boolean;
   variants: ProductVariant[];
   specifications: ProductSpecification[];

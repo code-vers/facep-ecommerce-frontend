@@ -35,6 +35,7 @@ export interface ProductFormState {
   // Step 2: Media & Variants
   thumbnail: string;
   previewImages: string[];
+  previewVideos: string[];
   hasVariants: boolean;
   variants: IVariant[];
 
@@ -100,6 +101,7 @@ const initialState: ProductFormState = {
 
   thumbnail: '',
   previewImages: [],
+  previewVideos: [],
   hasVariants: false,
   variants: [],
 

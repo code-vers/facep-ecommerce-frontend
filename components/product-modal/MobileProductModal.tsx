@@ -19,6 +19,7 @@ import {
   Plus,
   Minus,
   Check,
+  Play,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useProductModal } from '@/contexts/ProductModalContext';
@@ -132,17 +133,50 @@ export default function MobileProductModal() {
     [product?.variants],
   );
 
-  const images = useMemo(() => {
-    if (!product) return previewData?.imageSrc ? [previewData.imageSrc] : [];
-    const list = [
+  const mediaItems = useMemo(() => {
+    if (!product) {
+      return previewData?.imageSrc
+        ? [{ type: 'image' as const, url: previewData.imageSrc }]
+        : [];
+    }
+    const items: Array<{ type: 'image' | 'video'; url: string }> = [];
+    const seen = new Set<string>();
+    const imageList = [
       product.thumbnail,
       ...(product.previewImages || []),
       ...(product.variants?.map((v) => v.image).filter(Boolean) || []),
     ].filter(Boolean) as string[];
-    return [...new Set(list)];
+
+    for (const url of imageList) {
+      if (seen.has(url)) continue;
+      seen.add(url);
+      items.push({
+        type: /\.(mp4|webm|mov|m4v|ogv|ogg)(\?|#|$)/i.test(url) ? 'video' : 'image',
+        url,
+      });
+    }
+
+    for (const vUrl of product.previewVideos || []) {
+      if (!vUrl || seen.has(vUrl)) continue;
+      seen.add(vUrl);
+      items.push({ type: 'video', url: vUrl });
+    }
+
+    return items;
   }, [product, previewData]);
 
-  const activeMainImage = selectedImage || selectedVariant?.image || product?.thumbnail || previewData?.imageSrc || '/placeholder.png';
+  const activeMainImage =
+    selectedImage ||
+    selectedVariant?.image ||
+    product?.thumbnail ||
+    previewData?.imageSrc ||
+    '/placeholder.png';
+  const activeMediaItem =
+    mediaItems.find((item) => item.url === activeMainImage) ||
+    ({
+      type: /\.(mp4|webm|mov|m4v|ogv|ogg)(\?|#|$)/i.test(activeMainImage) ? 'video' : 'image',
+      url: activeMainImage,
+    } as const);
 
   const price = product ? activePrice(product, selectedVariant) : parseFloat(String(previewData?.price || '99.99').replace(/[^0-9.]/g, '')) || 99.99;
   const originalPrice = product
@@ -381,44 +415,76 @@ export default function MobileProductModal() {
                   )}
                 </button>
 
-                {/* Main Product Image */}
-                <div className='relative size-full overflow-hidden'>
-                  <Image
-                    src={imageError ? '/placeholder.png' : getImageUrl(activeMainImage)}
-                    alt={product?.name || previewData?.title || 'Product image'}
-                    fill
-                    unoptimized
-                    priority
-                    onError={() => setImageError(true)}
-                    className='object-contain p-2'
-                  />
+                {/* Main Product Image or Video */}
+                <div className='relative size-full overflow-hidden flex items-center justify-center'>
+                  {activeMediaItem.type === 'video' ? (
+                    <video
+                      key={activeMediaItem.url}
+                      src={getImageUrl(activeMediaItem.url)}
+                      controls
+                      playsInline
+                      preload='metadata'
+                      className='w-full h-full object-contain bg-black rounded-sm'
+                    />
+                  ) : (
+                    <Image
+                      src={imageError ? '/placeholder.png' : getImageUrl(activeMediaItem.url)}
+                      alt={product?.name || previewData?.title || 'Product image'}
+                      fill
+                      unoptimized
+                      priority
+                      onError={() => setImageError(true)}
+                      className='object-contain p-2'
+                    />
+                  )}
                 </div>
               </div>
 
               {/* Thumbnail Strip */}
-              {images.length > 1 && (
+              {mediaItems.length > 1 && (
                 <div className='flex gap-2 overflow-x-auto px-4 py-2 border-b border-gray-100 bg-gray-50/50 scrollbar-none'>
-                  {images.map((img, idx) => {
-                    const isSelected = activeMainImage === img;
+                  {mediaItems.map((media, idx) => {
+                    const isSelected = activeMediaItem.url === media.url;
                     return (
                       <button
-                        key={idx}
+                        key={media.url + idx}
                         type='button'
-                        onClick={() => setSelectedImage(img)}
-                        className={`relative size-12 rounded-md border shrink-0 overflow-hidden bg-white transition-all cursor-pointer ${
+                        onClick={() => setSelectedImage(media.url)}
+                        className={`relative size-12 rounded-md border shrink-0 overflow-hidden transition-all cursor-pointer ${
+                          media.type === 'video' ? 'bg-black' : 'bg-white'
+                        } ${
                           isSelected
                             ? 'border-[#007185] ring-2 ring-[#007185]/40 shadow-xs'
                             : 'border-gray-200 hover:border-gray-400'
                         }`}
                       >
-                        <Image
-                          src={failedThumbnails[img] ? '/placeholder.png' : getImageUrl(img)}
-                          alt={`Thumbnail ${idx + 1}`}
-                          fill
-                          unoptimized
-                          onError={() => setFailedThumbnails((prev) => ({ ...prev, [img]: true }))}
-                          className='object-contain p-0.5'
-                        />
+                        {media.type === 'video' ? (
+                          <>
+                            <video
+                              src={getImageUrl(media.url)}
+                              muted
+                              playsInline
+                              preload='metadata'
+                              className='w-full h-full object-cover opacity-80'
+                            />
+                            <span className='absolute inset-0 flex items-center justify-center bg-black/35'>
+                              <Play size={14} className='fill-white text-white' />
+                            </span>
+                          </>
+                        ) : (
+                          <Image
+                            src={
+                              failedThumbnails[media.url] ? '/placeholder.png' : getImageUrl(media.url)
+                            }
+                            alt={`Thumbnail ${idx + 1}`}
+                            fill
+                            unoptimized
+                            onError={() =>
+                              setFailedThumbnails((prev) => ({ ...prev, [media.url]: true }))
+                            }
+                            className='object-contain p-0.5'
+                          />
+                        )}
                       </button>
                     );
                   })}

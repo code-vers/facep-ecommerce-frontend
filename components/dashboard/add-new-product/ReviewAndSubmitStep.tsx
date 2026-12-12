@@ -35,6 +35,7 @@ export default function ReviewAndSubmitStep({
       step: 2,
       rows: [
         ['Preview Images', String(store.previewImages.length)],
+        ['Preview Videos', String((store.previewVideos || []).length)],
         ['Has Variants', store.hasVariants ? 'Yes' : 'No'],
         ['Variants', String(store.variants.length)],
       ],
@@ -71,11 +72,11 @@ export default function ReviewAndSubmitStep({
   ];
 
   return (
-    <div className='border border-[#e5e5e6] border-solid flex flex-col items-start w-full relative shrink-0 rounded-[4px] bg-white'>
-      <div className='flex flex-col gap-6 items-start p-[24px] w-full relative shrink-0'>
+    <div className='border border-[#e5e5e6] border-solid flex flex-col items-start w-full relative shrink-0 rounded-lg bg-white'>
+      <div className='flex flex-col gap-6 items-start p-6 w-full relative shrink-0'>
         <div className='flex items-start gap-4'>
           {store.thumbnail && (
-            <div className='relative size-20 overflow-hidden rounded-[2px] border border-[#e5e5e6]'>
+            <div className='relative size-20 overflow-hidden rounded-xs border border-[#e5e5e6]'>
               <Image src={imageUrl(store.thumbnail)} alt={store.name} fill unoptimized className='object-cover' />
             </div>
           )}
@@ -86,7 +87,7 @@ export default function ReviewAndSubmitStep({
         </div>
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 w-full'>
           {sections.map((section) => (
-            <section key={section.title} className='border border-[#e5e5e6] rounded-[2px] p-4'>
+            <section key={section.title} className='border border-[#e5e5e6] rounded-xs p-4'>
               <div className='flex items-center justify-between mb-3'>
                 <h3 className='font-semibold text-[16px] text-black'>{section.title}</h3>
                 <button
@@ -101,7 +102,7 @@ export default function ReviewAndSubmitStep({
                 {section.rows.map(([label, value]) => (
                   <div key={label} className='flex justify-between gap-4 text-[13px]'>
                     <dt className='text-[#686f7d]'>{label}</dt>
-                    <dd className='text-black text-right break-words'>{value}</dd>
+                    <dd className='text-black text-right wrap-break-word'>{value}</dd>
                   </div>
                 ))}
               </dl>

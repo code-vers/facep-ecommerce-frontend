@@ -65,6 +65,7 @@ export const QUICK_CSV_HEADERS = [
 
 export const FULL_CSV_HEADERS = [
   ...QUICK_CSV_HEADERS,
+  'previewVideos',
   'variantMaterial',
   'variantStorage',
   'dealBadgeText',

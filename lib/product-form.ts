@@ -12,6 +12,7 @@ export const PRODUCT_STEP_BY_FIELD: Record<string, number> = {
   availableColors: 1,
   thumbnail: 2,
   previewImages: 2,
+  previewVideos: 2,
   variants: 2,
   basePrice: 3,
   oldPrice: 3,
@@ -43,6 +44,7 @@ export const validateProductStep = (state: ProductFormState, step: number): stri
   if (step === 2) {
     if (!state.thumbnail) return 'Upload a product thumbnail.';
     if (state.previewImages.length > 10) return 'A product can have at most 10 preview images.';
+    if ((state.previewVideos || []).length > 5) return 'A product can have at most 5 preview videos.';
     if (state.hasVariants) {
       if (!state.variants.length) return 'Add at least one product variant.';
       const skus = state.variants.map((variant) => variant.sku.trim().toLowerCase());
@@ -131,6 +133,7 @@ export const buildProductPayload = (state: ProductFormState) => ({
   availableColors: state.availableColors,
   thumbnail: state.thumbnail,
   previewImages: state.previewImages,
+  previewVideos: state.previewVideos || [],
   hasVariants: state.hasVariants,
   variants: state.hasVariants
     ? state.variants.map((variant) => ({

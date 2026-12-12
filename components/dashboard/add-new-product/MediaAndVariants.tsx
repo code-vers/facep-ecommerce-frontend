@@ -1,20 +1,29 @@
 'use client';
 
-import { ImageUp, Trash2, Edit2 } from 'lucide-react';
+import { ImageUp, Trash2, Video } from 'lucide-react';
 import Image from 'next/image';
 import React, { useRef, useState } from 'react';
 import imageCompression from 'browser-image-compression';
+import { toast } from 'sonner';
 import { apiClient } from '../../../lib/api/axios';
 import { IVariant, useProductFormStore } from '../../../store/useProductFormStore';
+
+const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v|ogv|ogg)$/i;
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024; // 100MB
+
+const isVideoFile = (file: File) =>
+  file.type.startsWith('video/') || VIDEO_EXT_REGEX.test(file.name);
 
 export default function MediaAndVariants() {
   const store = useProductFormStore();
 
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const previewsInputRef = useRef<HTMLInputElement>(null);
+  const videosInputRef = useRef<HTMLInputElement>(null);
   const variantImageInputRef = useRef<HTMLInputElement>(null);
 
   const [isUploading, setIsUploading] = useState(false);
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
 
   // Variant row draft state
   const [draftVariant, setDraftVariant] = useState<Partial<IVariant>>({
@@ -34,34 +43,99 @@ export default function MediaAndVariants() {
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, isThumbnail: boolean) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (!files.length) return;
+
+    const imageOptions = { maxSizeMB: 1, maxWidthOrHeight: 1920, useWebWorker: true };
+
+    // If user dropped a video into the preview dropzone, route videos into previewVideos cleanly
+    const imageFiles = isThumbnail ? files : files.filter((f) => !isVideoFile(f));
+    const videoFiles = isThumbnail ? [] : files.filter((f) => isVideoFile(f));
+
+    if (imageFiles.length > 0) {
+      const formData = new FormData();
+      try {
+        setIsUploading(true);
+        for (const file of imageFiles) {
+          const compressedFile = await imageCompression(file, imageOptions);
+          formData.append('files', compressedFile);
+        }
+
+        const res = await apiClient.post('/uploads', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        const urls: string[] = res.data.data || [];
+
+        if (isThumbnail && urls.length > 0) {
+          store.setField('thumbnail', urls[0]);
+        } else if (!isThumbnail && urls.length > 0) {
+          const merged = [...store.previewImages, ...urls].slice(0, 10);
+          store.setField('previewImages', merged);
+        }
+      } catch (error) {
+        console.error('Failed to upload images:', error);
+        toast.error('Failed to upload image(s). Please check file size and try again.');
+      } finally {
+        setIsUploading(false);
+      }
+    }
+
+    if (videoFiles.length > 0) {
+      await uploadVideoFiles(videoFiles);
+    }
+
+    e.target.value = '';
+  };
+
+  const uploadVideoFiles = async (files: File[]) => {
+    const currentVideos = store.previewVideos || [];
+    const remainingSlots = 5 - currentVideos.length;
+    if (remainingSlots <= 0) {
+      toast.error('A product can have at most 5 videos.');
+      return;
+    }
+
+    const validFiles: File[] = [];
+    for (const file of files.slice(0, remainingSlots)) {
+      if (!isVideoFile(file)) {
+        toast.error(`"${file.name}" is not a supported video format (MP4, WebM, MOV).`);
+        continue;
+      }
+      if (file.size > MAX_VIDEO_BYTES) {
+        toast.error(`"${file.name}" exceeds the 100MB video size limit.`);
+        continue;
+      }
+      validFiles.push(file);
+    }
+
+    if (!validFiles.length) return;
 
     const formData = new FormData();
-    const options = { maxSizeMB: 1, maxWidthOrHeight: 1920, useWebWorker: true };
+    validFiles.forEach((f) => formData.append('files', f));
 
     try {
-      setIsUploading(true);
-      for (let i = 0; i < files.length; i++) {
-        const compressedFile = await imageCompression(files[i], options);
-        formData.append('files', compressedFile);
-      }
-
+      setIsUploadingVideo(true);
       const res = await apiClient.post('/uploads', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      const urls = res.data.data;
-
-      if (isThumbnail && urls.length > 0) {
-        store.setField('thumbnail', urls[0]);
-      } else if (!isThumbnail && urls.length > 0) {
-        store.setField('previewImages', [...store.previewImages, ...urls]);
+      const urls: string[] = res.data.data || [];
+      if (urls.length > 0) {
+        store.setField('previewVideos', [...currentVideos, ...urls].slice(0, 5));
+        toast.success(`${urls.length} video(s) uploaded.`);
       }
     } catch (error) {
-      console.error('Failed to upload images:', error);
+      console.error('Failed to upload videos:', error);
+      toast.error('Failed to upload video(s). Please try an MP4/WebM file under 100MB.');
     } finally {
-      setIsUploading(false);
+      setIsUploadingVideo(false);
     }
+  };
+
+  const handleVideoInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (!files.length) return;
+    await uploadVideoFiles(files);
+    e.target.value = '';
   };
 
   const handleVariantImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -159,14 +233,14 @@ export default function MediaAndVariants() {
               </div>
             </div>
 
-            {/* Product Preview Images */}
+            {/* Product Preview Images (also accepts video drops cleanly) */}
             <div className='flex flex-col gap-2 flex-1 w-full'>
               <p className='font-normal leading-[1.2] text-[16px] text-black'>
                 Product Preview Images
               </p>
               <input
                 type='file'
-                accept='image/*'
+                accept='image/*,video/*'
                 multiple
                 className='hidden'
                 ref={previewsInputRef}
@@ -213,6 +287,73 @@ export default function MediaAndVariants() {
                     </div>
                   ))}
                 </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Product Videos Section */}
+          <div className='flex flex-col gap-2 w-full pt-2 border-t border-[#f0f0f1]'>
+            <div className='flex items-center justify-between'>
+              <p className='font-normal leading-[1.2] text-[16px] text-black'>
+                Product Videos <span className='text-[13px] text-[#686f7d]'>(Optional, Max 5 — MP4, WebM, MOV up to 100MB)</span>
+              </p>
+              {(store.previewVideos || []).length > 0 && (
+                <span className='text-[12px] text-[#686f7d]'>
+                  {(store.previewVideos || []).length} / 5 uploaded
+                </span>
+              )}
+            </div>
+            <input
+              type='file'
+              accept='video/mp4,video/webm,video/quicktime,video/*'
+              multiple
+              className='hidden'
+              ref={videosInputRef}
+              onChange={handleVideoInputChange}
+            />
+            <div className='flex flex-col sm:flex-row gap-3 w-full'>
+              <div
+                onClick={() => !isUploadingVideo && videosInputRef.current?.click()}
+                className='border border-[#e5e5e6] border-dashed rounded-sm px-4 py-4 flex flex-col items-center justify-center gap-2 w-full sm:w-56 shrink-0 bg-white min-h-28 cursor-pointer hover:bg-gray-50 transition'
+              >
+                <div className='size-9 bg-[#f9fafb] flex items-center justify-center rounded-full'>
+                  <Video className='size-5 text-[#686f7d]' />
+                </div>
+                <p className='text-[13px] text-[#42454d] font-normal text-center'>
+                  {isUploadingVideo ? 'Uploading video...' : 'Click to Upload Video(s)'}
+                </p>
+              </div>
+
+              {/* Render uploaded video previews */}
+              <div className='flex-1 flex flex-wrap gap-3 items-start'>
+                {(store.previewVideos || []).map((videoPath, idx) => (
+                  <div
+                    key={`${videoPath}-${idx}`}
+                    className='relative w-44 h-28 border border-[#e5e5e6] rounded-sm overflow-hidden bg-black group'
+                  >
+                    <video
+                      src={getFullImageUrl(videoPath)}
+                      controls
+                      muted
+                      playsInline
+                      preload='metadata'
+                      className='w-full h-full object-contain'
+                    />
+                    <button
+                      type='button'
+                      onClick={() =>
+                        store.setField(
+                          'previewVideos',
+                          (store.previewVideos || []).filter((v) => v !== videoPath),
+                        )
+                      }
+                      aria-label={`Remove video ${idx + 1}`}
+                      className='absolute top-1.5 right-1.5 size-6 rounded-full bg-black/75 hover:bg-red-600 text-white flex items-center justify-center cursor-pointer transition-colors'
+                    >
+                      <Trash2 className='size-3.5' />
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

@@ -30,6 +30,7 @@ export default function EditProductPage() {
       availableColors: product.availableColors,
       thumbnail: product.thumbnail,
       previewImages: product.previewImages,
+      previewVideos: product.previewVideos ?? [],
       hasVariants: product.hasVariants,
       variants: product.variants.map((variant) => ({
         id: variant.id ?? crypto.randomUUID(),
