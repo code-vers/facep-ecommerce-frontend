@@ -98,7 +98,8 @@ export default function CategoryHeroCards() {
 
   const scroll = (direction: "left" | "right") => {
     if (scrollRef.current) {
-      const cardWidth = 300;
+      const cardWidth =
+        window.innerWidth < 640 ? 220 : window.innerWidth < 768 ? 250 : 300;
       const cardGap = 5;
       const scrollAmount = (cardWidth + cardGap) * 2;
       scrollRef.current.scrollBy({
@@ -119,10 +120,10 @@ export default function CategoryHeroCards() {
           <button
             type="button"
             onClick={() => scroll("left")}
-            className="absolute -left-3 sm:-left-5 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-[#E5E5E6] bg-white text-black shadow-lg transition-all hover:bg-gray-100 hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none"
+            className="absolute -left-2 sm:-left-3 md:-left-5 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full border border-[#E5E5E6] bg-white text-black shadow-lg transition-all hover:bg-gray-100 hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none"
             aria-label="Previous categories"
           >
-            <ChevronLeft size={24} className="text-black" />
+            <ChevronLeft className="h-5 w-5 md:h-6 md:w-6 text-black" />
           </button>
 
           {/* Cards Track */}
@@ -135,8 +136,7 @@ export default function CategoryHeroCards() {
               <Link
                 key={`${card.name}-${index}`}
                 href={card.href}
-                className="group relative shrink-0 w-75 h-125 overflow-hidden rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer block select-none border border-[#E5E5E6]"
-                style={{ width: '300px', height: '500px', minWidth: '300px' }}
+                className="group relative shrink-0 w-55 min-w-55 h-85 sm:w-62.5 sm:min-w-62.5 sm:h-100 md:w-75 md:min-w-75 md:h-125 overflow-hidden rounded-xl md:rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer block select-none border border-[#E5E5E6]"
               >
                 {/* Full Card Category Image */}
                 <Image
@@ -144,7 +144,7 @@ export default function CategoryHeroCards() {
                   alt={card.name}
                   fill
                   unoptimized
-                  sizes="300px"
+                  sizes="(max-width: 639px) 220px, (max-width: 767px) 250px, 300px"
                   className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                 />
 
@@ -152,8 +152,8 @@ export default function CategoryHeroCards() {
                 <div className="absolute inset-0 bg-linear-to-b from-black/60 via-black/15 to-transparent pointer-events-none" />
 
                 {/* Category Name in Top Left Corner */}
-                <div className="absolute top-5 left-5 right-5 z-10">
-                  <h3 className="text-[24px] sm:text-[26px] font-bold text-white leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] tracking-tight">
+                <div className="absolute top-4 left-4 right-4 md:top-5 md:left-5 md:right-5 z-10">
+                  <h3 className="text-[19px] sm:text-[22px] md:text-[26px] font-bold text-white leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] tracking-tight">
                     {card.name}
                   </h3>
                 </div>
@@ -165,10 +165,10 @@ export default function CategoryHeroCards() {
           <button
             type="button"
             onClick={() => scroll("right")}
-            className="absolute -right-3 sm:-right-5 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-[#E5E5E6] bg-white text-black shadow-lg transition-all hover:bg-gray-100 hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none"
+            className="absolute -right-2 sm:-right-3 md:-right-5 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full border border-[#E5E5E6] bg-white text-black shadow-lg transition-all hover:bg-gray-100 hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none"
             aria-label="Next categories"
           >
-            <ChevronRight size={24} className="text-black" />
+            <ChevronRight className="h-5 w-5 md:h-6 md:w-6 text-black" />
           </button>
         </div>
       </div>
