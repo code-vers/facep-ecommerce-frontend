@@ -105,7 +105,7 @@ export default function ProductTable() {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 bg-white border border-[#E5E5E6] rounded-[4px] shadow-sm w-full">
+    <div className="flex flex-col gap-6 p-4 bg-white border border-[#E5E5E6] rounded-lg shadow-sm w-full">
       {/* ── Action & Filter Header Bar ── */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between w-full">
         {/* Title */}
@@ -121,14 +121,14 @@ export default function ProductTable() {
         {/* Filters & Actions */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Search Input Field */}
-          <div className="relative w-full sm:w-[240px]">
+          <div className="relative w-full sm:w-60">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#848995]" />
             <input
               type="text"
               value={searchTerm}
               onChange={handleSearchChange}
               placeholder="Search product, SKU..."
-              className="w-full bg-white border border-[#E5E5E6] rounded-[2px] pl-9 pr-8 py-2 text-[14px] leading-[1.3] text-[#42454D] placeholder-[#848995] focus:outline-none focus:border-[#F09000]"
+              className="w-full bg-white border border-[#E5E5E6] rounded-xs pl-9 pr-8 py-2 text-[14px] leading-[1.3] text-[#42454D] placeholder-[#848995] focus:outline-none focus:border-[#F09000]"
             />
             {searchTerm && (
               <button
@@ -142,14 +142,14 @@ export default function ProductTable() {
           </div>
 
           {/* Category Dropdown */}
-          <div className="relative w-full sm:w-[180px]">
+          <div className="relative w-full sm:w-45">
             <select
               value={selectedCategory}
               onChange={(e) => {
                 setSelectedCategory(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full appearance-none bg-white border border-[#E5E5E6] rounded-[2px] px-3 py-2 text-[14px] leading-[1.3] text-[#42454D] focus:outline-none focus:border-[#F09000] cursor-pointer"
+              className="w-full appearance-none bg-white border border-[#E5E5E6] rounded-xs px-3 py-2 text-[14px] leading-[1.3] text-[#42454D] focus:outline-none focus:border-[#F09000] cursor-pointer"
             >
               <option value="">All Categories</option>
               {categories.map((cat) => (
@@ -166,14 +166,14 @@ export default function ProductTable() {
           </div>
 
           {/* Status Dropdown */}
-          <div className="relative w-full sm:w-[160px]">
+          <div className="relative w-full sm:w-40">
             <select
               value={selectedStatus}
               onChange={(e) => {
                 setSelectedStatus(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full appearance-none bg-white border border-[#E5E5E6] rounded-[2px] px-3 py-2 text-[14px] leading-[1.3] text-[#42454D] focus:outline-none focus:border-[#F09000] cursor-pointer"
+              className="w-full appearance-none bg-white border border-[#E5E5E6] rounded-xs px-3 py-2 text-[14px] leading-[1.3] text-[#42454D] focus:outline-none focus:border-[#F09000] cursor-pointer"
             >
               <option value="All">Filter By Status</option>
               <option value="Active">Active</option>
@@ -190,58 +190,56 @@ export default function ProductTable() {
           {isAdmin && (
             <Link
               href="/dashboard/categories"
-              className="flex h-9 items-center justify-center gap-1.5 bg-white hover:bg-gray-50 border border-[#E5E5E6] text-[#42454D] font-sans font-normal text-[14px] rounded-[2px] px-3 py-2 transition-all active:scale-[0.98] select-none whitespace-nowrap"
+              className="flex h-9 items-center justify-center gap-1.5 bg-white hover:bg-gray-50 border border-[#E5E5E6] text-[#42454D] font-sans font-normal text-[14px] rounded-xs px-3 py-2 transition-all active:scale-[0.98] select-none whitespace-nowrap"
             >
               <FolderKanban size={16} />
               <span>Categories</span>
             </Link>
           )}
 
-          {/* Add New Product Button - Shown for Vendor only */}
-          {!isAdmin && (
-            <Link
-              href="/dashboard/add-new-products"
-              className="flex h-9 items-center justify-center gap-1 bg-[#F09000] hover:bg-[#d88200] border border-[#F09000] text-black font-sans font-normal text-[14px] leading-[1.2] rounded-[2px] px-3.5 py-2 transition-all active:scale-[0.98] select-none whitespace-nowrap"
-            >
-              <span>Add New Product</span>
-              <Plus size={16} />
-            </Link>
-          )}
+          {/* Add New Product Button */}
+          <Link
+            href="/dashboard/add-new-products"
+            className="flex h-9 items-center justify-center gap-1 bg-[#F09000] hover:bg-[#d88200] border border-[#F09000] text-black font-sans font-normal text-[14px] leading-[1.2] rounded-xs px-3.5 py-2 transition-all active:scale-[0.98] select-none whitespace-nowrap"
+          >
+            <span>Add New Product</span>
+            <Plus size={16} />
+          </Link>
         </div>
       </div>
 
       {/* ── Main Products Table ── */}
-      <div className="overflow-x-auto w-full border border-[#E5E5E6] rounded-[2px]">
+      <div className="overflow-x-auto w-full border border-[#E5E5E6] rounded-xs">
         <table className="min-w-full border-collapse">
           <thead>
             <tr className="bg-[#F2F2F3] border-b border-[#E5E5E6]">
-              <th scope="col" className="w-[70px] text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
+              <th scope="col" className="w-17.5 text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
                 Image
               </th>
-              <th scope="col" className="w-[120px] text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
+              <th scope="col" className="w-30 text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
                 SKU
               </th>
               <th scope="col" className="text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
                 Title / Details
               </th>
-              <th scope="col" className="w-[130px] text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
+              <th scope="col" className="w-32.5 text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
                 Category
               </th>
               {isAdmin && (
-                <th scope="col" className="w-[140px] text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
+                <th scope="col" className="w-35 text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
                   Vendor
                 </th>
               )}
-              <th scope="col" className="w-[110px] text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
+              <th scope="col" className="w-27.5 text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
                 Price
               </th>
-              <th scope="col" className="w-[90px] text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
+              <th scope="col" className="w-22.5 text-left text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
                 Stock
               </th>
-              <th scope="col" className="w-[120px] text-center text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
+              <th scope="col" className="w-30 text-center text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
                 Status
               </th>
-              <th scope="col" className="w-[110px] text-center text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
+              <th scope="col" className="w-27.5 text-center text-[14px] font-normal leading-[1.3] text-black px-4 py-2.5">
                 Action
               </th>
             </tr>
@@ -271,10 +269,10 @@ export default function ProductTable() {
                 const priceFormatted = formatPrice(product.basePrice);
 
                 return (
-                  <tr key={product.id} className="hover:bg-black/[0.01] transition-colors">
+                  <tr key={product.id} className="hover:bg-black/1 transition-colors">
                     {/* Thumbnail Image */}
                     <td className="px-4 py-2 whitespace-nowrap">
-                      <div className="relative h-10 w-10 overflow-hidden rounded-[2px] border border-[#E5E5E6] bg-[#F8F9FA]">
+                      <div className="relative h-10 w-10 overflow-hidden rounded-xs border border-[#E5E5E6] bg-[#F8F9FA]">
                         <Image
                           src={getImageUrl(product.thumbnail)}
                           alt={title}
@@ -287,17 +285,17 @@ export default function ProductTable() {
                     </td>
 
                     {/* SKU */}
-                    <td className="px-4 py-2 text-[12px] font-mono leading-[1.3] text-[#42454D] whitespace-nowrap max-w-[120px] truncate" title={product.sku}>
+                    <td className="px-4 py-2 text-[12px] font-mono leading-[1.3] text-[#42454D] whitespace-nowrap max-w-30 truncate" title={product.sku}>
                       {product.sku}
                     </td>
 
                     {/* Title / Description */}
                     <td className="px-4 py-2 text-[12px] font-normal leading-[1.3] text-[#42454D]">
-                      <div className="font-medium text-black truncate max-w-[220px]" title={title}>
+                      <div className="font-medium text-black truncate max-w-55" title={title}>
                         {title}
                       </div>
                       {product.shortDescription && (
-                        <div className="text-[11px] text-[#848995] truncate max-w-[220px]" title={product.shortDescription}>
+                        <div className="text-[11px] text-[#848995] truncate max-w-55" title={product.shortDescription}>
                           {product.shortDescription}
                         </div>
                       )}
@@ -305,7 +303,7 @@ export default function ProductTable() {
 
                     {/* Category */}
                     <td className="px-4 py-2 text-[12px] font-normal leading-[1.3] text-[#42454D] whitespace-nowrap">
-                      <span className="inline-block bg-[#F2F2F3] border border-[#E5E5E6] px-2 py-0.5 rounded-[2px] text-[11px]">
+                      <span className="inline-block bg-[#F2F2F3] border border-[#E5E5E6] px-2 py-0.5 rounded-xs text-[11px]">
                         {categoryName}
                       </span>
                     </td>
@@ -318,7 +316,7 @@ export default function ProductTable() {
                     )}
 
                     {/* Base Price */}
-                    <td className="px-4 py-2 text-[12px] font-normal leading-[1.3] text-[#42454D] whitespace-nowrap font-medium">
+                    <td className="px-4 py-2 text-[12px] font-normal leading-[1.3] text-[#42454D] whitespace-nowrap">
                       {priceFormatted}
                       {product.oldPrice && (
                         <span className="text-[10px] text-[#848995] line-through ml-1">
@@ -335,7 +333,7 @@ export default function ProductTable() {
                     {/* Stock Status */}
                     <td className="px-4 py-2 text-center whitespace-nowrap">
                       <span
-                        className={`inline-block rounded-[2px] px-2.5 py-1 text-[12px] font-normal leading-[1.3] border text-center ${
+                        className={`inline-block rounded-xs px-2.5 py-1 text-[12px] font-normal leading-[1.3] border text-center ${
                           isAvailable
                             ? 'bg-[#F0F4F2] border-[#E0EBE4] text-[#229A4E]'
                             : 'bg-[#F4F0F0] border-[#ECDFDF] text-[#CB1B1B]'
@@ -409,7 +407,7 @@ export default function ProductTable() {
               key={pageNum}
               type="button"
               onClick={() => setCurrentPage(pageNum)}
-              className={`h-9 w-9 flex items-center justify-center text-[14px] font-normal rounded-[2px] select-none transition-all ${
+              className={`h-9 w-9 flex items-center justify-center text-[14px] font-normal rounded-xs select-none transition-all ${
                 currentPage === pageNum
                   ? 'bg-[#F2F2F3] border border-[#CACBCE] text-black font-semibold'
                   : 'hover:bg-[#F2F2F3] text-black'

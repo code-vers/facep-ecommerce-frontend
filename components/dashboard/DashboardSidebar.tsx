@@ -63,6 +63,7 @@ const adminNavItems: NavItem[] = [
   { name: 'Users', href: '/dashboard/users', icon: User },
   { name: 'Vendors', href: '/dashboard/vendors', icon: Store },
   { name: 'Product Management', href: '/dashboard/products', icon: Boxes },
+  { name: 'Add New Product', href: '/dashboard/add-new-products', icon: CirclePlus },
   {
     name: 'Special Campaigns',
     icon: Sparkles,

@@ -1,38 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import { FileSpreadsheet, Layers, ShieldAlert } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { FileSpreadsheet, Layers } from 'lucide-react';
 import AddNewProductFlow from '@/components/dashboard/add-new-product/AddNewProductFlow';
 import CsvBulkImportFlow from '@/components/dashboard/add-new-product/csv-import/CsvBulkImportFlow';
 
 export default function AddNewProductPage() {
-  const { session, isLoading } = useAuth();
   const [mode, setMode] = useState<'single' | 'csv'>('single');
-
-  if (!isLoading && session?.user?.role === 'ADMIN') {
-    return (
-      <div className="w-full min-h-screen bg-white flex items-center justify-center p-6">
-        <div className="max-w-md w-full border border-[#e5e5e6] rounded-sm p-6 text-center space-y-3">
-          <div className="size-12 rounded-full bg-amber-50 text-[#f09000] flex items-center justify-center mx-auto">
-            <ShieldAlert size={24} />
-          </div>
-          <h1 className="text-[18px] font-semibold text-black">Vendor-Only Feature</h1>
-          <p className="text-[13px] text-[#686f7d]">
-            Only vendor accounts can add new products. Admin accounts monitor and manage catalog
-            approvals from Product Management.
-          </p>
-          <Link
-            href="/dashboard/products"
-            className="inline-block mt-2 px-4 py-2 rounded-sm bg-[#2b323b] text-white text-[13px] font-medium"
-          >
-            Go to Product Management
-          </Link>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="w-full min-h-screen bg-white">
