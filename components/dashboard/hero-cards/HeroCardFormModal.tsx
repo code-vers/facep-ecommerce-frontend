@@ -2,13 +2,18 @@
 
 import React, { useRef, useState } from 'react';
 import imageCompression from 'browser-image-compression';
-import { ImageUp, Palette, Trash2, X } from 'lucide-react';
+import { Film, ImageUp, Palette, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api/axios';
 import { useCategories } from '@/hooks/api/useCategory';
 import { useCreateHeroCard, useUpdateHeroCard } from '@/hooks/api/useHeroCard';
 import type { HeroCard } from '@/lib/api/heroCard';
-import HeroCardVisual from './HeroCardVisual';
+import HeroCardVisual, { isHeroVideoUrl } from './HeroCardVisual';
+
+const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v|ogv|ogg)$/i;
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024; // 100MB
+const isVideoFile = (file: File) =>
+  file.type.startsWith('video/') || VIDEO_EXT_REGEX.test(file.name);
 
 const PRESET_COLORS = [
   '#111827',
@@ -62,8 +67,8 @@ function HeroCardFormContent({
 
   const [title, setTitle] = useState(editingCard?.title ?? '');
   const [subtitle, setSubtitle] = useState(editingCard?.subtitle ?? '');
-  const [visualType, setVisualType] = useState<'image' | 'color'>(
-    editingCard ? (editingCard.imageUrl ? 'image' : 'color') : 'image'
+  const [visualType, setVisualType] = useState<'media' | 'color'>(
+    editingCard ? (editingCard.imageUrl ? 'media' : 'color') : 'media'
   );
   const [imageUrl, setImageUrl] = useState(editingCard?.imageUrl ?? '');
   const [backgroundColor, setBackgroundColor] = useState(
@@ -82,32 +87,41 @@ function HeroCardFormContent({
   const createMutation = useCreateHeroCard();
   const updateMutation = useUpdateHeroCard();
 
-  const selectedCategoryName = categories.find((c) => c.id === effectiveCategoryId)?.name;
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const isVideo = isVideoFile(file);
+    if (isVideo && file.size > MAX_VIDEO_BYTES) {
+      toast.error(`"${file.name}" exceeds the 100MB video size limit.`);
+      e.target.value = '';
+      return;
+    }
+
     setIsUploading(true);
     try {
-      const compressed = await imageCompression(file, {
-        maxSizeMB: 1,
-        maxWidthOrHeight: 1600,
-        useWebWorker: true,
-      });
       const formData = new FormData();
-      formData.append('files', compressed, file.name);
+      if (isVideo) {
+        formData.append('files', file, file.name);
+      } else {
+        const compressed = await imageCompression(file, {
+          maxSizeMB: 1,
+          maxWidthOrHeight: 1600,
+          useWebWorker: true,
+        });
+        formData.append('files', compressed, file.name);
+      }
       const res = await apiClient.post('/uploads?folder=hero-cards', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       const urls: string[] = res.data?.data || [];
       if (urls[0]) {
         setImageUrl(urls[0]);
-        setVisualType('image');
-        toast.success('Hero card image uploaded.');
+        setVisualType('media');
+        toast.success(isVideo ? 'Hero card video uploaded.' : 'Hero card image uploaded.');
       }
     } catch {
-      toast.error('Failed to upload image.');
+      toast.error(isVideo ? 'Failed to upload video.' : 'Failed to upload image.');
     } finally {
       setIsUploading(false);
       e.target.value = '';
@@ -125,15 +139,15 @@ function HeroCardFormContent({
       toast.error('Please select a redirect category.');
       return;
     }
-    if (visualType === 'image' && !imageUrl.trim()) {
-      toast.error('Please upload an image or switch to Background Color.');
+    if (visualType === 'media' && !imageUrl.trim()) {
+      toast.error('Please upload an image/video or switch to Background Color.');
       return;
     }
 
     const payload = {
       title: title.trim(),
       subtitle: subtitle.trim() || null,
-      imageUrl: visualType === 'image' ? imageUrl.trim() : null,
+      imageUrl: visualType === 'media' ? imageUrl.trim() : null,
       backgroundColor: visualType === 'color' ? backgroundColor : null,
       textColor: visualType === 'color' ? textColor : '#FFFFFF',
       categoryId: effectiveCategoryId,
@@ -170,7 +184,7 @@ function HeroCardFormContent({
               {editingCard ? 'Edit Hero Card' : 'Add New Hero Card'}
             </h2>
             <p className="text-[12px] text-[#686F7D]">
-              Configure card text, visual style (image or color), and category destination.
+              Configure card text, visual style (image, video, or color), and category destination.
             </p>
           </div>
           <button
@@ -246,15 +260,15 @@ function HeroCardFormContent({
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => setVisualType('image')}
+                    onClick={() => setVisualType('media')}
                     className={`flex items-center justify-center gap-2 py-2 px-3 rounded-sm border text-[13px] font-medium cursor-pointer transition-colors ${
-                      visualType === 'image'
+                      visualType === 'media'
                         ? 'border-[#F09000] bg-amber-50 text-black'
                         : 'border-[#E5E5E6] bg-white text-[#42454D] hover:bg-gray-50'
                     }`}
                   >
                     <ImageUp size={15} />
-                    <span>Upload Image</span>
+                    <span>Image or Video</span>
                   </button>
                   <button
                     type="button"
@@ -270,14 +284,14 @@ function HeroCardFormContent({
                   </button>
                 </div>
 
-                {visualType === 'image' ? (
+                {visualType === 'media' ? (
                   <div className="border border-dashed border-[#C7C9CE] rounded-sm p-4 bg-[#F9FAFB] space-y-2">
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*"
+                      accept="image/*,video/mp4,video/webm,video/quicktime,video/*"
                       className="hidden"
-                      onChange={handleImageUpload}
+                      onChange={handleMediaUpload}
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <button
@@ -286,8 +300,14 @@ function HeroCardFormContent({
                         disabled={isUploading}
                         className="inline-flex items-center gap-2 px-3.5 py-2 rounded-sm bg-white border border-[#E5E5E6] text-[13px] font-medium text-black hover:bg-gray-100 cursor-pointer disabled:opacity-50"
                       >
-                        <ImageUp size={15} />
-                        <span>{isUploading ? 'Uploading...' : imageUrl ? 'Change Image' : 'Choose Image'}</span>
+                        {isHeroVideoUrl(imageUrl) ? <Film size={15} /> : <ImageUp size={15} />}
+                        <span>
+                          {isUploading
+                            ? 'Uploading...'
+                            : imageUrl
+                              ? 'Change Image / Video'
+                              : 'Choose Image or Video'}
+                        </span>
                       </button>
                       {imageUrl && (
                         <button
@@ -301,7 +321,7 @@ function HeroCardFormContent({
                       )}
                     </div>
                     <p className="text-[11px] text-[#686F7D]">
-                      Recommended portrait aspect ratio (3:5, e.g. 600×1000px).
+                      Supports portrait images (recommended 3:5, 600×1000px) or looping videos (MP4, WebM, MOV up to 100MB). Videos autoplay continuously.
                     </p>
                   </div>
                 ) : (
@@ -413,10 +433,9 @@ function HeroCardFormContent({
                 <HeroCardVisual
                   title={title || 'Card Headline'}
                   subtitle={subtitle || 'Optional subtitle text appears here'}
-                  imageUrl={visualType === 'image' ? imageUrl : null}
+                  imageUrl={visualType === 'media' ? imageUrl : null}
                   backgroundColor={visualType === 'color' ? backgroundColor : null}
                   textColor={textColor}
-                  categoryName={selectedCategoryName}
                 />
               </div>
             </div>

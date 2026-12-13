@@ -14,7 +14,6 @@ interface HeroCardItem {
   imageUrl?: string | null;
   backgroundColor?: string | null;
   textColor?: string | null;
-  categoryName?: string | null;
   href: string;
 }
 
@@ -25,7 +24,6 @@ const FALLBACK_HERO_CATEGORIES: HeroCardItem[] = [
     subtitle: "Modern fixtures & ambient glow",
     imageUrl:
       "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?q=80&w=600&auto=format&fit=crop",
-    categoryName: "Lighting Solutions",
     href: "/products?category=Lighting%20Solutions",
   },
   {
@@ -34,7 +32,6 @@ const FALLBACK_HERO_CATEGORIES: HeroCardItem[] = [
     subtitle: "Curated accents for every space",
     imageUrl:
       "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?q=80&w=600&auto=format&fit=crop",
-    categoryName: "Home Decor",
     href: "/products?category=Home%20Decor",
   },
   {
@@ -43,7 +40,6 @@ const FALLBACK_HERO_CATEGORIES: HeroCardItem[] = [
     subtitle: "Connected living essentials",
     imageUrl:
       "https://images.unsplash.com/photo-1558002038-1055907df827?q=80&w=600&auto=format&fit=crop",
-    categoryName: "Smart Home",
     href: "/products?category=Smart%20Home%20%26%20Lighting",
   },
   {
@@ -52,7 +48,6 @@ const FALLBACK_HERO_CATEGORIES: HeroCardItem[] = [
     subtitle: "Reliable everyday performance",
     imageUrl:
       "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?q=80&w=600&auto=format&fit=crop",
-    categoryName: "Home Appliances",
     href: "/products?category=Home%20Appliances",
   },
   {
@@ -61,7 +56,6 @@ const FALLBACK_HERO_CATEGORIES: HeroCardItem[] = [
     subtitle: "Comfort-first seating & tables",
     imageUrl:
       "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?q=80&w=600&auto=format&fit=crop",
-    categoryName: "Living Room",
     href: "/products?category=Living%20Room%20Furniture",
   },
   {
@@ -70,7 +64,6 @@ const FALLBACK_HERO_CATEGORIES: HeroCardItem[] = [
     subtitle: "Restful luxury textiles",
     imageUrl:
       "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?q=80&w=600&auto=format&fit=crop",
-    categoryName: "Bedroom & Bedding",
     href: "/products?category=Bedroom%20Furniture%20%26%20Bedding",
   },
   {
@@ -79,7 +72,6 @@ const FALLBACK_HERO_CATEGORIES: HeroCardItem[] = [
     subtitle: "Cook smarter every day",
     imageUrl:
       "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?q=80&w=600&auto=format&fit=crop",
-    categoryName: "Kitchen Appliances",
     href: "/products?category=Kitchen%20Appliances",
   },
   {
@@ -88,7 +80,6 @@ const FALLBACK_HERO_CATEGORIES: HeroCardItem[] = [
     subtitle: "Chef-grade prep & cookware",
     imageUrl:
       "https://images.unsplash.com/photo-1590794056226-79ef3a8147e1?q=80&w=600&auto=format&fit=crop",
-    categoryName: "Kitchenware",
     href: "/products?category=Kitchenware%20%26%20Utensils",
   },
   {
@@ -97,7 +88,6 @@ const FALLBACK_HERO_CATEGORIES: HeroCardItem[] = [
     subtitle: "Gather around timeless design",
     imageUrl:
       "https://images.unsplash.com/photo-1617806118233-18e1de247200?q=80&w=600&auto=format&fit=crop",
-    categoryName: "Dining Room",
     href: "/products?category=Dining%20Room%20Furniture",
   },
   {
@@ -106,7 +96,6 @@ const FALLBACK_HERO_CATEGORIES: HeroCardItem[] = [
     subtitle: "Ergonomic desks & gear",
     imageUrl:
       "https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=600&auto=format&fit=crop",
-    categoryName: "Office & Setup",
     href: "/products?category=Office%20Furniture%20%26%20Setup",
   },
 ];
@@ -126,7 +115,6 @@ export default function CategoryHeroCards() {
         imageUrl: card.imageUrl,
         backgroundColor: card.backgroundColor,
         textColor: card.textColor,
-        categoryName: card.category?.name,
         href: `/products?category=${encodeURIComponent(card.category?.name || "")}`,
       }));
     }
@@ -136,7 +124,6 @@ export default function CategoryHeroCards() {
         id: cat.id,
         title: cat.name,
         imageUrl: cat.imageUrl || FALLBACK_HERO_CATEGORIES[idx]?.imageUrl || "/banner.png",
-        categoryName: cat.name,
         href: `/products?category=${encodeURIComponent(cat.name)}`,
       }),
     );
@@ -346,7 +333,6 @@ export default function CategoryHeroCards() {
                   imageUrl={card.imageUrl}
                   backgroundColor={card.backgroundColor}
                   textColor={card.textColor}
-                  categoryName={card.categoryName}
                 />
               </Link>
             ))}

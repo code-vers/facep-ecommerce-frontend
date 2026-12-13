@@ -116,7 +116,6 @@ export default function HeroCardsManager() {
                     imageUrl={card.imageUrl}
                     backgroundColor={card.backgroundColor}
                     textColor={card.textColor}
-                    categoryName={card.category?.name}
                   />
                 </div>
               </div>
