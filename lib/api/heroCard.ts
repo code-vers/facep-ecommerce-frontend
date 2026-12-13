@@ -83,7 +83,27 @@ export const updateHeroCard = async ({ id, ...payload }: UpdateHeroCardPayload):
   return data.data;
 };
 
+export interface HeroSectionSettings {
+  heroBgColor: string | null;
+  heroBgAngle: number;
+}
+
 export const deleteHeroCard = async (id: string): Promise<HeroCard> => {
   const { data } = await apiClient.delete<ApiResponse<HeroCard>>(`/hero-cards/${id}`);
+  return data.data;
+};
+
+export const getHeroSectionSettings = async (): Promise<HeroSectionSettings> => {
+  const { data } = await apiClient.get<ApiResponse<HeroSectionSettings>>('/hero-cards/settings');
+  return data.data;
+};
+
+export const updateHeroSectionSettings = async (
+  payload: Partial<HeroSectionSettings>,
+): Promise<HeroSectionSettings> => {
+  const { data } = await apiClient.patch<ApiResponse<HeroSectionSettings>>(
+    '/hero-cards/settings',
+    payload,
+  );
   return data.data;
 };

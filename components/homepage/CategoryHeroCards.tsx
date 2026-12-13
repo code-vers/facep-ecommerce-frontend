@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCategories } from "@/hooks/api/useCategory";
-import { usePublicHeroCards } from "@/hooks/api/useHeroCard";
+import { useHeroSectionSettings, usePublicHeroCards } from "@/hooks/api/useHeroCard";
 import HeroCardVisual, { HeroCardVisualItem } from "@/components/dashboard/hero-cards/HeroCardVisual";
 
 interface HeroCardDataItem {
@@ -104,7 +104,14 @@ const FALLBACK_HERO_CATEGORIES: HeroCardDataItem[] = [
 export default function CategoryHeroCards() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { data: adminHeroCards } = usePublicHeroCards();
+  const { data: heroSettings } = useHeroSectionSettings();
   const { data: categoriesData } = useCategories(1, 10);
+
+  const heroSectionStyle = heroSettings?.heroBgColor
+    ? {
+        background: `linear-gradient(${heroSettings.heroBgAngle ?? 90}deg, ${heroSettings.heroBgColor} 0%, #FFFFFF 100%)`,
+      }
+    : undefined;
 
   // Use admin-configured hero cards if any active cards exist; otherwise fall back to categories
   const cards: HeroCardDataItem[] = useMemo(() => {
@@ -284,94 +291,93 @@ export default function CategoryHeroCards() {
   return (
     <section
       aria-label="Featured Categories Carousel"
-      className="w-full bg-white pt-2 pb-2 md:pt-3 md:pb-3"
+      className="w-full bg-white pt-2 pb-3 md:pt-3 md:pb-4 overflow-hidden"
+      style={heroSectionStyle}
     >
-      <div className="mx-auto w-full max-w-[1760px] px-4 sm:px-6 lg:px-10">
-        <div
-          className="relative group/hero"
-          onMouseEnter={() => {
-            isPausedRef.current = true;
-          }}
-          onMouseLeave={() => {
-            isPausedRef.current = false;
-          }}
-          onTouchStart={() => {
-            isPausedRef.current = true;
-          }}
-          onTouchEnd={() => {
-            isPausedRef.current = false;
-            pauseUntilRef.current = Date.now() + 1800;
-          }}
-          onFocusCapture={() => {
-            isPausedRef.current = true;
-          }}
-          onBlurCapture={() => {
-            isPausedRef.current = false;
-          }}
+      <div
+        className="relative w-full group/hero"
+        onMouseEnter={() => {
+          isPausedRef.current = true;
+        }}
+        onMouseLeave={() => {
+          isPausedRef.current = false;
+        }}
+        onTouchStart={() => {
+          isPausedRef.current = true;
+        }}
+        onTouchEnd={() => {
+          isPausedRef.current = false;
+          pauseUntilRef.current = Date.now() + 1800;
+        }}
+        onFocusCapture={() => {
+          isPausedRef.current = true;
+        }}
+        onBlurCapture={() => {
+          isPausedRef.current = false;
+        }}
+      >
+        {/* Previous Arrow Button */}
+        <button
+          type="button"
+          onClick={() => scroll("left")}
+          className="absolute left-2 sm:left-3 md:left-4 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full border border-[#E5E5E6] bg-white text-black shadow-lg transition-all hover:bg-gray-100 hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none"
+          aria-label="Previous categories"
         >
-          {/* Previous Arrow Button */}
-          <button
-            type="button"
-            onClick={() => scroll("left")}
-            className="absolute -left-2 sm:-left-3 md:-left-5 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full border border-[#E5E5E6] bg-white text-black shadow-lg transition-all hover:bg-gray-100 hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none"
-            aria-label="Previous categories"
-          >
-            <ChevronLeft className="h-5 w-5 md:h-6 md:w-6 text-black" />
-          </button>
+          <ChevronLeft className="h-5 w-5 md:h-6 md:w-6 text-black" />
+        </button>
 
-          {/* Cards Track */}
-          <div
-            ref={scrollRef}
-            onScroll={handleManualScrollEvent}
-            className="flex overflow-x-auto pt-1 pb-3 px-1 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-            style={{ gap: '5px' }}
-          >
-            {loopedCards.map((card, index) => {
-              const cardClassName =
-                "relative shrink-0 w-55 min-w-55 h-85 sm:w-62.5 sm:min-w-62.5 sm:h-100 md:w-75 md:min-w-75 md:h-125 block cursor-pointer";
-              const visual = (
-                <HeroCardVisual
-                  title={card.title}
-                  subtitle={card.subtitle}
-                  imageUrl={card.imageUrl}
-                  backgroundColor={card.backgroundColor}
-                  textColor={card.textColor}
-                  items={card.items}
-                  categoryHref={card.href}
-                  interactive
-                />
-              );
+        {/* Cards Track */}
+        <div
+          ref={scrollRef}
+          onScroll={handleManualScrollEvent}
+          className="flex w-full overflow-x-auto pt-1 pb-3 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+          style={{ gap: '5px' }}
+        >
+          {loopedCards.map((card, index) => {
+            const cardClassName =
+              "relative shrink-0 w-55 min-w-55 h-85 sm:w-62.5 sm:min-w-62.5 sm:h-100 md:w-75 md:min-w-75 md:h-125 block cursor-pointer";
+            const visual = (
+              <HeroCardVisual
+                title={card.title}
+                subtitle={card.subtitle}
+                imageUrl={card.imageUrl}
+                backgroundColor={card.backgroundColor}
+                textColor={card.textColor}
+                items={card.items}
+                categoryHref={card.href}
+                interactive
+              />
+            );
 
-              if (card.items && card.items.length > 0) {
-                return (
-                  <div key={`${card.id}-${index}`} className={cardClassName}>
-                    {visual}
-                  </div>
-                );
-              }
-
+            if (card.items && card.items.length > 0) {
               return (
-                <Link
-                  key={`${card.id}-${index}`}
-                  href={card.href}
-                  className={cardClassName}
-                >
+                <div key={`${card.id}-${index}`} className={cardClassName}>
                   {visual}
-                </Link>
+                </div>
               );
-            })}
-          </div>
+            }
 
-          {/* Next Arrow Button */}
-          <button
-            type="button"
-            onClick={() => scroll("right")}
-            className="absolute -right-2 sm:-right-3 md:-right-5 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full border border-[#E5E5E6] bg-white text-black shadow-lg transition-all hover:bg-gray-100 hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none"
-            aria-label="Next categories"
-          >
-            <ChevronRight className="h-5 w-5 md:h-6 md:w-6 text-black" />
-          </button>
+            return (
+              <Link
+                key={`${card.id}-${index}`}
+                href={card.href}
+                className={cardClassName}
+              >
+                {visual}
+              </Link>
+            );
+          })}
         </div>
+
+        {/* Next Arrow Button */}
+        <button
+          type="button"
+          onClick={() => scroll("right")}
+          className="absolute right-2 sm:right-3 md:right-4 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full border border-[#E5E5E6] bg-white text-black shadow-lg transition-all hover:bg-gray-100 hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none"
+          aria-label="Next categories"
+        >
+          <ChevronRight className="h-5 w-5 md:h-6 md:w-6 text-black" />
+        </button>
       </div>
     </section>
   );

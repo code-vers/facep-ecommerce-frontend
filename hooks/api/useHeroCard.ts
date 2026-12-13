@@ -3,8 +3,10 @@ import {
   createHeroCard,
   deleteHeroCard,
   getAdminHeroCards,
+  getHeroSectionSettings,
   getPublicHeroCards,
   updateHeroCard,
+  updateHeroSectionSettings,
 } from '@/lib/api/heroCard';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -51,6 +53,22 @@ export const useDeleteHeroCard = () => {
     mutationFn: deleteHeroCard,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hero-cards'] });
+    },
+  });
+};
+
+export const useHeroSectionSettings = () =>
+  useQuery({
+    queryKey: ['hero-cards', 'settings'],
+    queryFn: getHeroSectionSettings,
+  });
+
+export const useUpdateHeroSectionSettings = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateHeroSectionSettings,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['hero-cards', 'settings'] });
     },
   });
 };
