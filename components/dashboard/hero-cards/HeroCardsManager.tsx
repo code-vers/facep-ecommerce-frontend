@@ -1,0 +1,188 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { ExternalLink, Loader2, PenLine, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  useAdminHeroCards,
+  useDeleteHeroCard,
+  useUpdateHeroCard,
+} from '@/hooks/api/useHeroCard';
+import type { HeroCard } from '@/lib/api/heroCard';
+import HeroCardVisual from './HeroCardVisual';
+import HeroCardFormModal from './HeroCardFormModal';
+
+export default function HeroCardsManager() {
+  const { data: cards = [], isLoading, isError, refetch } = useAdminHeroCards();
+  const updateMutation = useUpdateHeroCard();
+  const deleteMutation = useDeleteHeroCard();
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingCard, setEditingCard] = useState<HeroCard | null>(null);
+
+  const openCreateModal = () => {
+    setEditingCard(null);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (card: HeroCard) => {
+    setEditingCard(card);
+    setIsModalOpen(true);
+  };
+
+  const handleToggleActive = async (card: HeroCard) => {
+    try {
+      await updateMutation.mutateAsync({ id: card.id, isActive: !card.isActive });
+      toast.success(card.isActive ? 'Hero card hidden from homepage.' : 'Hero card activated.');
+    } catch {
+      toast.error('Failed to update hero card status.');
+    }
+  };
+
+  const handleDelete = async (card: HeroCard) => {
+    if (!confirm(`Delete hero card "${card.title}"?`)) return;
+    try {
+      await deleteMutation.mutateAsync(card.id);
+      toast.success('Hero card deleted.');
+    } catch {
+      toast.error('Failed to delete hero card.');
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6 p-4 md:p-6 bg-white border border-[#E5E5E6] rounded-sm shadow-xs w-full">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5E5E6] pb-4">
+        <div>
+          <h1 className="text-[20px] font-semibold text-black">Homepage Hero Cards</h1>
+          <p className="text-[13px] text-[#686F7D] mt-0.5">
+            Create and organize category hero cards shown on the storefront homepage carousel.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="inline-flex items-center justify-center gap-1.5 bg-[#F09000] hover:bg-[#d88200] text-black font-medium text-[14px] px-4 py-2 rounded-xs cursor-pointer transition-colors self-start sm:self-auto"
+        >
+          <Plus size={16} />
+          <span>Add Hero Card</span>
+        </button>
+      </div>
+
+      {/* Content */}
+      {isLoading ? (
+        <div className="py-16 flex flex-col items-center justify-center gap-2 text-[#848995]">
+          <Loader2 size={24} className="animate-spin text-[#F09000]" />
+          <span className="text-[14px]">Loading hero cards...</span>
+        </div>
+      ) : isError ? (
+        <div className="py-12 text-center text-[14px] text-[#CB1B1B]">
+          Failed to load hero cards.{' '}
+          <button type="button" onClick={() => refetch()} className="underline font-semibold ml-1">
+            Retry
+          </button>
+        </div>
+      ) : cards.length === 0 ? (
+        <div className="py-14 px-6 border border-dashed border-[#E5E5E6] rounded-sm bg-[#F9FAFB] text-center space-y-3">
+          <h3 className="text-[16px] font-semibold text-black">No custom hero cards yet</h3>
+          <p className="text-[13px] text-[#686F7D] max-w-md mx-auto">
+            While this list is empty, the homepage hero carousel shows default categories. Add your
+            first custom card with a title, subtitle, image or background color, and target category.
+          </p>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-1.5 bg-[#2b323b] hover:bg-black text-white text-[13px] font-medium px-4 py-2 rounded-xs cursor-pointer"
+          >
+            <Plus size={15} />
+            <span>Create First Hero Card</span>
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          {cards.map((card) => (
+            <div
+              key={card.id}
+              className="border border-[#E5E5E6] rounded-sm bg-white overflow-hidden flex flex-col"
+            >
+              {/* Card Visual Preview */}
+              <div className="p-3 bg-[#F9FAFB] border-b border-[#E5E5E6] flex justify-center">
+                <div className="w-45 h-67.5">
+                  <HeroCardVisual
+                    title={card.title}
+                    subtitle={card.subtitle}
+                    imageUrl={card.imageUrl}
+                    backgroundColor={card.backgroundColor}
+                    textColor={card.textColor}
+                    categoryName={card.category?.name}
+                  />
+                </div>
+              </div>
+
+              {/* Card Metadata & Actions */}
+              <div className="p-3.5 space-y-3 flex-1 flex flex-col justify-between">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[12px]">
+                    <span className="font-mono text-[#686F7D]">Order: #{card.sortOrder}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(card)}
+                      className={`px-2 py-0.5 rounded-xs text-[11px] font-medium cursor-pointer border ${
+                        card.isActive
+                          ? 'bg-[#F0F4F2] border-[#E0EBE4] text-[#229A4E]'
+                          : 'bg-[#F4F0F0] border-[#ECDFDF] text-[#CB1B1B]'
+                      }`}
+                    >
+                      {card.isActive ? 'Active' : 'Hidden'}
+                    </button>
+                  </div>
+
+                  <div className="text-[12px] text-[#42454D] flex items-center gap-1 truncate">
+                    <span className="text-[#848995]">Redirects to:</span>
+                    <Link
+                      href={`/products?category=${encodeURIComponent(card.category?.name || '')}`}
+                      target="_blank"
+                      className="text-[#165DD0] hover:underline font-medium inline-flex items-center gap-0.5 truncate"
+                    >
+                      <span className="truncate">{card.category?.name}</span>
+                      <ExternalLink size={11} className="shrink-0" />
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F2F2F3]">
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(card)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xs border border-[#E5E5E6] text-[12px] font-medium text-[#42454D] hover:bg-gray-50 cursor-pointer"
+                  >
+                    <PenLine size={13} />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(card)}
+                    disabled={deleteMutation.isPending}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xs border border-red-200 text-[12px] font-medium text-[#CB1B1B] hover:bg-red-50 cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 size={13} />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <HeroCardFormModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        editingCard={editingCard}
+        defaultSortOrder={cards.length}
+      />
+    </div>
+  );
+}
