@@ -102,9 +102,19 @@ export default function CategoryHeroCards() {
 
   const isPausedRef = useRef(false);
   const pauseUntilRef = useRef(0);
-  const fracRef = useRef(0);
   const smoothScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isButtonScrollingRef = useRef(false);
+  const isProgrammaticScrollingRef = useRef(false);
+
+  const getSingleCardStep = useCallback((el: HTMLDivElement): number => {
+    const first = el.children[0] as HTMLElement | undefined;
+    const second = el.children[1] as HTMLElement | undefined;
+    if (first && second) {
+      return second.offsetLeft - first.offsetLeft;
+    }
+    const fallbackWidth =
+      window.innerWidth < 640 ? 220 : window.innerWidth < 768 ? 250 : 300;
+    return fallbackWidth + 5;
+  }, []);
 
   const getSingleSetWidth = useCallback(
     (el: HTMLDivElement): number => {
@@ -132,7 +142,45 @@ export default function CategoryHeroCards() {
     [getSingleSetWidth],
   );
 
-  // Initialize scroll position at the start of the middle copy & run smooth auto-scroll
+  const advanceCarousel = useCallback(
+    (direction: "left" | "right", cardCount: number) => {
+      const el = scrollRef.current;
+      if (!el) return;
+
+      const cardStep = getSingleCardStep(el);
+      const scrollAmount = cardStep * cardCount;
+      const setWidth = getSingleSetWidth(el);
+
+      isProgrammaticScrollingRef.current = true;
+
+      if (setWidth > 0) {
+        if (direction === "left" && el.scrollLeft < scrollAmount + 16) {
+          el.scrollLeft += setWidth;
+        } else if (
+          direction === "right" &&
+          el.scrollLeft + el.clientWidth + scrollAmount > setWidth * 3 - 16
+        ) {
+          el.scrollLeft -= setWidth;
+        }
+      }
+
+      el.scrollBy({
+        left: direction === "left" ? -scrollAmount : scrollAmount,
+        behavior: "smooth",
+      });
+
+      if (smoothScrollTimerRef.current) {
+        clearTimeout(smoothScrollTimerRef.current);
+      }
+      smoothScrollTimerRef.current = setTimeout(() => {
+        isProgrammaticScrollingRef.current = false;
+        normalizeScrollPosition(el);
+      }, 600);
+    },
+    [getSingleCardStep, getSingleSetWidth, normalizeScrollPosition],
+  );
+
+  // Initialize scroll position at middle set & slide 1 card left every 10 seconds
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || cards.length === 0) return;
@@ -142,85 +190,33 @@ export default function CategoryHeroCards() {
       el.scrollLeft = initSetWidth;
     }
 
-    let rafId = 0;
-    let lastTime = performance.now();
-    const speedPxPerSec = 55;
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
-      lastTime = now;
-
+    const intervalId = window.setInterval(() => {
       if (
         !isPausedRef.current &&
-        !isButtonScrollingRef.current &&
+        !isProgrammaticScrollingRef.current &&
         Date.now() >= pauseUntilRef.current
       ) {
-        fracRef.current += speedPxPerSec * dt;
-        if (fracRef.current >= 1) {
-          const step = Math.trunc(fracRef.current);
-          fracRef.current -= step;
-          el.scrollLeft += step;
-          normalizeScrollPosition(el);
-        }
+        advanceCarousel("right", 1);
       }
-
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
+    }, 10000);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      window.clearInterval(intervalId);
       if (smoothScrollTimerRef.current) {
         clearTimeout(smoothScrollTimerRef.current);
       }
     };
-  }, [cards.length, getSingleSetWidth, normalizeScrollPosition]);
+  }, [advanceCarousel, cards.length, getSingleSetWidth]);
 
   const handleManualScrollEvent = () => {
     const el = scrollRef.current;
-    if (!el || isButtonScrollingRef.current) return;
+    if (!el || isProgrammaticScrollingRef.current) return;
     normalizeScrollPosition(el);
   };
 
   const scroll = (direction: "left" | "right") => {
-    const el = scrollRef.current;
-    if (!el) return;
-
-    const cardWidth =
-      window.innerWidth < 640 ? 220 : window.innerWidth < 768 ? 250 : 300;
-    const cardGap = 5;
-    const scrollAmount = (cardWidth + cardGap) * 2;
-
-    pauseUntilRef.current = Date.now() + 2500;
-    isButtonScrollingRef.current = true;
-    fracRef.current = 0;
-
-    // Ensure room exists before starting smooth arrow scroll
-    const setWidth = getSingleSetWidth(el);
-    if (setWidth > 0) {
-      if (direction === "left" && el.scrollLeft < scrollAmount + 16) {
-        el.scrollLeft += setWidth;
-      } else if (
-        direction === "right" &&
-        el.scrollLeft + el.clientWidth + scrollAmount > setWidth * 3 - 16
-      ) {
-        el.scrollLeft -= setWidth;
-      }
-    }
-
-    el.scrollBy({
-      left: direction === "left" ? -scrollAmount : scrollAmount,
-      behavior: "smooth",
-    });
-
-    if (smoothScrollTimerRef.current) {
-      clearTimeout(smoothScrollTimerRef.current);
-    }
-    smoothScrollTimerRef.current = setTimeout(() => {
-      isButtonScrollingRef.current = false;
-      normalizeScrollPosition(el);
-    }, 550);
+    pauseUntilRef.current = Date.now() + 10000;
+    advanceCarousel(direction, 2);
   };
 
   return (
