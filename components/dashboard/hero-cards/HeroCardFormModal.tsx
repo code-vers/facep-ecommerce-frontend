@@ -2,12 +2,14 @@
 
 import React, { useRef, useState } from 'react';
 import imageCompression from 'browser-image-compression';
-import { Film, ImageUp, Palette, Trash2, X } from 'lucide-react';
+import Image from 'next/image';
+import { Film, ImageUp, Palette, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api/axios';
+import { getImageUrl } from '@/lib/utils';
 import { useCategories } from '@/hooks/api/useCategory';
 import { useCreateHeroCard, useUpdateHeroCard } from '@/hooks/api/useHeroCard';
-import type { HeroCard } from '@/lib/api/heroCard';
+import type { HeroCard, HeroCardItemPayload } from '@/lib/api/heroCard';
 import HeroCardVisual, { isHeroVideoUrl } from './HeroCardVisual';
 
 const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v|ogv|ogg)$/i;
@@ -64,6 +66,7 @@ function HeroCardFormContent({
   defaultSortOrder,
 }: HeroCardFormContentProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const collageInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState(editingCard?.title ?? '');
   const [subtitle, setSubtitle] = useState(editingCard?.subtitle ?? '');
@@ -76,16 +79,90 @@ function HeroCardFormContent({
   );
   const [textColor, setTextColor] = useState(editingCard?.textColor ?? '#FFFFFF');
   const [categoryId, setCategoryId] = useState(editingCard?.categoryId ?? '');
+  const [collageItems, setCollageItems] = useState<HeroCardItemPayload[]>(
+    () =>
+      editingCard?.items?.map((item) => ({
+        imageUrl: item.imageUrl,
+        subcategoryId: item.subcategoryId,
+      })) ?? []
+  );
   const [sortOrder, setSortOrder] = useState(editingCard?.sortOrder ?? defaultSortOrder);
   const [isActive, setIsActive] = useState(editingCard?.isActive ?? true);
   const [isUploading, setIsUploading] = useState(false);
+  const [isUploadingCollage, setIsUploadingCollage] = useState(false);
 
   const { data: categoriesData } = useCategories(1, 100);
   const categories = categoriesData?.data || [];
   const effectiveCategoryId = categoryId || categories[0]?.id || '';
+  const selectedCategory = categories.find((c) => c.id === effectiveCategoryId);
+  const availableSubcategories = selectedCategory?.subcategories || [];
 
   const createMutation = useCreateHeroCard();
   const updateMutation = useUpdateHeroCard();
+
+  const handleCategoryChange = (newCategoryId: string) => {
+    setCategoryId(newCategoryId);
+    const nextSubs = categories.find((c) => c.id === newCategoryId)?.subcategories || [];
+    const defaultSubId = nextSubs[0]?.id || '';
+    const validSubIds = new Set(nextSubs.map((s) => s.id));
+    setCollageItems((prev) =>
+      prev.map((item) => ({
+        ...item,
+        subcategoryId: validSubIds.has(item.subcategoryId) ? item.subcategoryId : defaultSubId,
+      }))
+    );
+  };
+
+  const handleCollageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (!files.length) return;
+
+    const remaining = 4 - collageItems.length;
+    if (remaining <= 0) {
+      toast.error('Maximum 4 showcase images can be added.');
+      e.target.value = '';
+      return;
+    }
+
+    const selectedFiles = files.slice(0, remaining);
+    if (files.length > remaining) {
+      toast.info(`Only ${remaining} image slot(s) remaining (max 4).`);
+    }
+
+    setIsUploadingCollage(true);
+    try {
+      const formData = new FormData();
+      for (const file of selectedFiles) {
+        const compressed = await imageCompression(file, {
+          maxSizeMB: 1,
+          maxWidthOrHeight: 1200,
+          useWebWorker: true,
+        });
+        formData.append('files', compressed, file.name);
+      }
+
+      const res = await apiClient.post('/uploads?folder=hero-cards', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const urls: string[] = res.data?.data || [];
+      const defaultSubId = availableSubcategories[0]?.id || '';
+
+      if (urls.length > 0) {
+        setCollageItems((prev) =>
+          [
+            ...prev,
+            ...urls.map((url) => ({ imageUrl: url, subcategoryId: defaultSubId })),
+          ].slice(0, 4)
+        );
+        toast.success(`${urls.length} showcase image(s) added.`);
+      }
+    } catch {
+      toast.error('Failed to upload showcase image(s).');
+    } finally {
+      setIsUploadingCollage(false);
+      e.target.value = '';
+    }
+  };
 
   const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -143,6 +220,16 @@ function HeroCardFormContent({
       toast.error('Please upload an image/video or switch to Background Color.');
       return;
     }
+    if (visualType === 'color' && collageItems.length > 0) {
+      if (!availableSubcategories.length) {
+        toast.error('Selected category has no subcategories. Create subcategories first or remove showcase images.');
+        return;
+      }
+      if (collageItems.some((item) => !item.subcategoryId)) {
+        toast.error('Please select a subcategory for each showcase image.');
+        return;
+      }
+    }
 
     const payload = {
       title: title.trim(),
@@ -153,6 +240,7 @@ function HeroCardFormContent({
       categoryId: effectiveCategoryId,
       sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
       isActive,
+      items: visualType === 'color' ? collageItems : [],
     };
 
     try {
@@ -238,7 +326,7 @@ function HeroCardFormContent({
                 </label>
                 <select
                   value={effectiveCategoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
+                  onChange={(e) => handleCategoryChange(e.target.value)}
                   className="w-full border border-[#E5E5E6] rounded-sm px-3 py-2 text-[14px] text-black bg-white outline-none focus:border-[#F09000]"
                 >
                   <option value="" disabled>
@@ -392,6 +480,113 @@ function HeroCardFormContent({
                         </button>
                       </div>
                     </div>
+
+                    {/* Subcategory Showcase Images (Up to 4) */}
+                    <div className="pt-3 border-t border-[#E5E5E6] space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-[13px] font-medium text-black">
+                            Subcategory Images ({collageItems.length}/4)
+                          </p>
+                          <p className="text-[11px] text-[#686F7D]">
+                            Optional: add 1–4 images on white tiles linked to subcategories of{' '}
+                            <span className="font-medium text-black">
+                              {selectedCategory?.name || 'selected category'}
+                            </span>
+                            .
+                          </p>
+                        </div>
+
+                        <input
+                          ref={collageInputRef}
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={handleCollageUpload}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => collageInputRef.current?.click()}
+                          disabled={isUploadingCollage || collageItems.length >= 4}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-white border border-[#E5E5E6] text-[12px] font-medium text-black hover:bg-gray-100 cursor-pointer disabled:opacity-50"
+                        >
+                          <Plus size={14} />
+                          <span>
+                            {isUploadingCollage
+                              ? 'Uploading...'
+                              : collageItems.length >= 4
+                                ? 'Max 4 Reached'
+                                : 'Add Images'}
+                          </span>
+                        </button>
+                      </div>
+
+                      {!availableSubcategories.length && (
+                        <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-sm px-2.5 py-1.5">
+                          This category has no subcategories yet. Add subcategories in Category Management first to link showcase images.
+                        </p>
+                      )}
+
+                      {collageItems.length > 0 && (
+                        <div className="space-y-2">
+                          {collageItems.map((item, idx) => (
+                            <div
+                              key={`${item.imageUrl}-${idx}`}
+                              className="flex items-center gap-2.5 p-2 rounded-sm bg-white border border-[#E5E5E6]"
+                            >
+                              <span className="text-[11px] font-mono text-[#686F7D] w-4 text-center shrink-0">
+                                {idx + 1}
+                              </span>
+                              <div className="relative w-12 h-12 rounded-sm bg-white border border-[#E5E5E6] overflow-hidden shrink-0">
+                                <Image
+                                  src={getImageUrl(item.imageUrl)}
+                                  alt={`Showcase ${idx + 1}`}
+                                  fill
+                                  unoptimized
+                                  className="object-contain p-1"
+                                />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <select
+                                  value={item.subcategoryId}
+                                  onChange={(e) => {
+                                    const nextId = e.target.value;
+                                    setCollageItems((prev) =>
+                                      prev.map((row, rowIdx) =>
+                                        rowIdx === idx ? { ...row, subcategoryId: nextId } : row
+                                      )
+                                    );
+                                  }}
+                                  className="w-full border border-[#E5E5E6] rounded-sm px-2.5 py-1.5 text-[12px] text-black bg-white outline-none focus:border-[#F09000]"
+                                >
+                                  <option value="" disabled>
+                                    Select subcategory...
+                                  </option>
+                                  {availableSubcategories.map((sub) => (
+                                    <option key={sub.id} value={sub.id}>
+                                      {sub.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCollageItems((prev) =>
+                                    prev.filter((_, rowIdx) => rowIdx !== idx)
+                                  )
+                                }
+                                className="p-1.5 text-red-600 hover:bg-red-50 rounded-sm cursor-pointer shrink-0"
+                                title="Remove image"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -436,6 +631,16 @@ function HeroCardFormContent({
                   imageUrl={visualType === 'media' ? imageUrl : null}
                   backgroundColor={visualType === 'color' ? backgroundColor : null}
                   textColor={textColor}
+                  items={
+                    visualType === 'color'
+                      ? collageItems.map((item) => ({
+                          imageUrl: item.imageUrl,
+                          subcategoryName:
+                            availableSubcategories.find((s) => s.id === item.subcategoryId)?.name ??
+                            null,
+                        }))
+                      : []
+                  }
                 />
               </div>
             </div>
@@ -452,7 +657,7 @@ function HeroCardFormContent({
             </button>
             <button
               type="submit"
-              disabled={isSaving || isUploading}
+              disabled={isSaving || isUploading || isUploadingCollage}
               className="px-5 py-2 rounded-sm bg-[#F09000] hover:bg-[#d88200] text-white text-[13px] font-semibold cursor-pointer disabled:opacity-50"
             >
               {isSaving ? 'Saving...' : editingCard ? 'Update Card' : 'Create Hero Card'}

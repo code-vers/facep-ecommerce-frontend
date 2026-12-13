@@ -116,6 +116,10 @@ export default function HeroCardsManager() {
                     imageUrl={card.imageUrl}
                     backgroundColor={card.backgroundColor}
                     textColor={card.textColor}
+                    items={card.items?.map((item) => ({
+                      imageUrl: item.imageUrl,
+                      subcategoryName: item.subcategory?.name,
+                    }))}
                   />
                 </div>
               </div>

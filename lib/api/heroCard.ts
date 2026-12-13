@@ -13,6 +13,26 @@ export interface HeroCardCategory {
   isActive?: boolean;
 }
 
+export interface HeroCardSubcategory {
+  id: string;
+  name: string;
+  categoryId: string;
+}
+
+export interface HeroCardItem {
+  id: string;
+  heroCardId: string;
+  imageUrl: string;
+  subcategoryId: string;
+  subcategory: HeroCardSubcategory;
+  sortOrder: number;
+}
+
+export interface HeroCardItemPayload {
+  imageUrl: string;
+  subcategoryId: string;
+}
+
 export interface HeroCard {
   id: string;
   title: string;
@@ -22,6 +42,7 @@ export interface HeroCard {
   textColor: string;
   categoryId: string;
   category: HeroCardCategory;
+  items?: HeroCardItem[];
   sortOrder: number;
   isActive: boolean;
   createdAt: string;
@@ -37,6 +58,7 @@ export interface CreateHeroCardPayload {
   categoryId: string;
   sortOrder?: number;
   isActive?: boolean;
+  items?: HeroCardItemPayload[];
 }
 
 export type UpdateHeroCardPayload = Partial<CreateHeroCardPayload> & { id: string };

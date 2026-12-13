@@ -5,19 +5,20 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCategories } from "@/hooks/api/useCategory";
 import { usePublicHeroCards } from "@/hooks/api/useHeroCard";
-import HeroCardVisual from "@/components/dashboard/hero-cards/HeroCardVisual";
+import HeroCardVisual, { HeroCardVisualItem } from "@/components/dashboard/hero-cards/HeroCardVisual";
 
-interface HeroCardItem {
+interface HeroCardDataItem {
   id: string;
   title: string;
   subtitle?: string | null;
   imageUrl?: string | null;
   backgroundColor?: string | null;
   textColor?: string | null;
+  items?: HeroCardVisualItem[];
   href: string;
 }
 
-const FALLBACK_HERO_CATEGORIES: HeroCardItem[] = [
+const FALLBACK_HERO_CATEGORIES: HeroCardDataItem[] = [
   {
     id: "fallback-1",
     title: "Lighting Solutions",
@@ -106,7 +107,7 @@ export default function CategoryHeroCards() {
   const { data: categoriesData } = useCategories(1, 10);
 
   // Use admin-configured hero cards if any active cards exist; otherwise fall back to categories
-  const cards: HeroCardItem[] = useMemo(() => {
+  const cards: HeroCardDataItem[] = useMemo(() => {
     if (adminHeroCards && adminHeroCards.length > 0) {
       return adminHeroCards.map((card) => ({
         id: card.id,
@@ -115,11 +116,15 @@ export default function CategoryHeroCards() {
         imageUrl: card.imageUrl,
         backgroundColor: card.backgroundColor,
         textColor: card.textColor,
+        items: card.items?.map((item) => ({
+          imageUrl: item.imageUrl,
+          subcategoryName: item.subcategory?.name,
+        })),
         href: `/products?category=${encodeURIComponent(card.category?.name || "")}`,
       }));
     }
 
-    const apiCategories: HeroCardItem[] = (categoriesData?.data || []).map(
+    const apiCategories: HeroCardDataItem[] = (categoriesData?.data || []).map(
       (cat, idx) => ({
         id: cat.id,
         title: cat.name,
@@ -321,21 +326,40 @@ export default function CategoryHeroCards() {
             className="flex overflow-x-auto pt-1 pb-3 px-1 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
             style={{ gap: '5px' }}
           >
-            {loopedCards.map((card, index) => (
-              <Link
-                key={`${card.id}-${index}`}
-                href={card.href}
-                className="relative shrink-0 w-55 min-w-55 h-85 sm:w-62.5 sm:min-w-62.5 sm:h-100 md:w-75 md:min-w-75 md:h-125 block cursor-pointer"
-              >
+            {loopedCards.map((card, index) => {
+              const cardClassName =
+                "relative shrink-0 w-55 min-w-55 h-85 sm:w-62.5 sm:min-w-62.5 sm:h-100 md:w-75 md:min-w-75 md:h-125 block cursor-pointer";
+              const visual = (
                 <HeroCardVisual
                   title={card.title}
                   subtitle={card.subtitle}
                   imageUrl={card.imageUrl}
                   backgroundColor={card.backgroundColor}
                   textColor={card.textColor}
+                  items={card.items}
+                  categoryHref={card.href}
+                  interactive
                 />
-              </Link>
-            ))}
+              );
+
+              if (card.items && card.items.length > 0) {
+                return (
+                  <div key={`${card.id}-${index}`} className={cardClassName}>
+                    {visual}
+                  </div>
+                );
+              }
+
+              return (
+                <Link
+                  key={`${card.id}-${index}`}
+                  href={card.href}
+                  className={cardClassName}
+                >
+                  {visual}
+                </Link>
+              );
+            })}
           </div>
 
           {/* Next Arrow Button */}
