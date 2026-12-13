@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCategories } from "@/hooks/api/useCategory";
 import { useHeroSectionSettings, usePublicHeroCards } from "@/hooks/api/useHeroCard";
 import HeroCardVisual, { HeroCardVisualItem } from "@/components/dashboard/hero-cards/HeroCardVisual";
 
@@ -18,94 +17,10 @@ interface HeroCardDataItem {
   href: string;
 }
 
-const FALLBACK_HERO_CATEGORIES: HeroCardDataItem[] = [
-  {
-    id: "fallback-1",
-    title: "Lighting Solutions",
-    subtitle: "Modern fixtures & ambient glow",
-    imageUrl:
-      "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?q=80&w=600&auto=format&fit=crop",
-    href: "/products?category=Lighting%20Solutions",
-  },
-  {
-    id: "fallback-2",
-    title: "Home Decor",
-    subtitle: "Curated accents for every space",
-    imageUrl:
-      "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?q=80&w=600&auto=format&fit=crop",
-    href: "/products?category=Home%20Decor",
-  },
-  {
-    id: "fallback-3",
-    title: "Smart Home",
-    subtitle: "Connected living essentials",
-    imageUrl:
-      "https://images.unsplash.com/photo-1558002038-1055907df827?q=80&w=600&auto=format&fit=crop",
-    href: "/products?category=Smart%20Home%20%26%20Lighting",
-  },
-  {
-    id: "fallback-4",
-    title: "Home Appliances",
-    subtitle: "Reliable everyday performance",
-    imageUrl:
-      "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?q=80&w=600&auto=format&fit=crop",
-    href: "/products?category=Home%20Appliances",
-  },
-  {
-    id: "fallback-5",
-    title: "Living Room",
-    subtitle: "Comfort-first seating & tables",
-    imageUrl:
-      "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?q=80&w=600&auto=format&fit=crop",
-    href: "/products?category=Living%20Room%20Furniture",
-  },
-  {
-    id: "fallback-6",
-    title: "Bedroom & Bedding",
-    subtitle: "Restful luxury textiles",
-    imageUrl:
-      "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?q=80&w=600&auto=format&fit=crop",
-    href: "/products?category=Bedroom%20Furniture%20%26%20Bedding",
-  },
-  {
-    id: "fallback-7",
-    title: "Kitchen Appliances",
-    subtitle: "Cook smarter every day",
-    imageUrl:
-      "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?q=80&w=600&auto=format&fit=crop",
-    href: "/products?category=Kitchen%20Appliances",
-  },
-  {
-    id: "fallback-8",
-    title: "Kitchenware",
-    subtitle: "Chef-grade prep & cookware",
-    imageUrl:
-      "https://images.unsplash.com/photo-1590794056226-79ef3a8147e1?q=80&w=600&auto=format&fit=crop",
-    href: "/products?category=Kitchenware%20%26%20Utensils",
-  },
-  {
-    id: "fallback-9",
-    title: "Dining Room",
-    subtitle: "Gather around timeless design",
-    imageUrl:
-      "https://images.unsplash.com/photo-1617806118233-18e1de247200?q=80&w=600&auto=format&fit=crop",
-    href: "/products?category=Dining%20Room%20Furniture",
-  },
-  {
-    id: "fallback-10",
-    title: "Office & Setup",
-    subtitle: "Ergonomic desks & gear",
-    imageUrl:
-      "https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=600&auto=format&fit=crop",
-    href: "/products?category=Office%20Furniture%20%26%20Setup",
-  },
-];
-
 export default function CategoryHeroCards() {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { data: adminHeroCards } = usePublicHeroCards();
+  const { data: adminHeroCards, isLoading: isHeroCardsLoading } = usePublicHeroCards();
   const { data: heroSettings } = useHeroSectionSettings();
-  const { data: categoriesData } = useCategories(1, 10);
 
   const heroSectionStyle = heroSettings?.heroBgColor
     ? {
@@ -113,38 +28,24 @@ export default function CategoryHeroCards() {
       }
     : undefined;
 
-  // Use admin-configured hero cards if any active cards exist; otherwise fall back to categories
+  // Map active hero cards returned by the API without injecting default fallback cards
   const cards: HeroCardDataItem[] = useMemo(() => {
-    if (adminHeroCards && adminHeroCards.length > 0) {
-      return adminHeroCards.map((card) => ({
-        id: card.id,
-        title: card.title,
-        subtitle: card.subtitle,
-        imageUrl: card.imageUrl,
-        backgroundColor: card.backgroundColor,
-        textColor: card.textColor,
-        items: card.items?.map((item) => ({
-          imageUrl: item.imageUrl,
-          subcategoryName: item.subcategory?.name,
-        })),
-        href: `/products?category=${encodeURIComponent(card.category?.name || "")}`,
-      }));
-    }
+    if (!adminHeroCards || adminHeroCards.length === 0) return [];
 
-    const apiCategories: HeroCardDataItem[] = (categoriesData?.data || []).map(
-      (cat, idx) => ({
-        id: cat.id,
-        title: cat.name,
-        imageUrl: cat.imageUrl || FALLBACK_HERO_CATEGORIES[idx]?.imageUrl || "/banner.png",
-        href: `/products?category=${encodeURIComponent(cat.name)}`,
-      }),
-    );
-
-    return [
-      ...apiCategories,
-      ...FALLBACK_HERO_CATEGORIES.slice(apiCategories.length),
-    ].slice(0, 10);
-  }, [adminHeroCards, categoriesData]);
+    return adminHeroCards.map((card) => ({
+      id: card.id,
+      title: card.title,
+      subtitle: card.subtitle,
+      imageUrl: card.imageUrl,
+      backgroundColor: card.backgroundColor,
+      textColor: card.textColor,
+      items: card.items?.map((item) => ({
+        imageUrl: item.imageUrl,
+        subcategoryName: item.subcategory?.name,
+      })),
+      href: `/products?category=${encodeURIComponent(card.category?.name || "")}`,
+    }));
+  }, [adminHeroCards]);
 
   // Ensure a single logical cycle is wide enough (> 6 cards) before tripling for seamless infinite loop
   const cycleLength = useMemo(() => {
@@ -287,6 +188,29 @@ export default function CategoryHeroCards() {
       normalizeScrollPosition(el);
     }, 600);
   };
+
+  if (isHeroCardsLoading) {
+    return (
+      <section
+        aria-label="Featured Categories Carousel"
+        className="w-full bg-white pt-2 pb-3 md:pt-3 md:pb-4 overflow-hidden"
+        style={heroSectionStyle}
+      >
+        <div className="flex w-full overflow-hidden pt-1 pb-3" style={{ gap: "5px" }}>
+          {Array.from({ length: 7 }).map((_, idx) => (
+            <div
+              key={`hero-skeleton-${idx}`}
+              className="shrink-0 w-55 min-w-55 h-85 sm:w-62.5 sm:min-w-62.5 sm:h-100 md:w-75 md:min-w-75 md:h-125 rounded-xl md:rounded-2xl bg-black/5 animate-pulse border border-[#E5E5E6]"
+            />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (cards.length === 0) {
+    return null;
+  }
 
   return (
     <section
