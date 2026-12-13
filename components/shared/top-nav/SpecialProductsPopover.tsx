@@ -18,7 +18,7 @@ export default function SpecialProductsPopover({
   onMouseLeave,
   onClose,
 }: SpecialProductsPopoverProps) {
-  const { data, isLoading } = useSpecialProducts({ limit: 10 });
+  const { data, isLoading } = useSpecialProducts({ limit: 10 }, isOpen);
   const products = data?.data || [];
 
   return (

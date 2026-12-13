@@ -18,7 +18,7 @@ export default function GroceriesPopover({
   onMouseLeave,
   onClose,
 }: GroceriesPopoverProps) {
-  const { data, isLoading } = useGroceries({ limit: 10 });
+  const { data, isLoading } = useGroceries({ limit: 10 }, isOpen);
   const products = data?.data || [];
 
   return (

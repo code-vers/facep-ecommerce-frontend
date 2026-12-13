@@ -26,7 +26,7 @@ export default function OrdersPopover({
   const router = useRouter();
   const { session } = useAuth();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { data: ordersData, isLoading: isOrdersLoading } = useMyOrders({ limit: 20 });
+  const { data: ordersData, isLoading: isOrdersLoading } = useMyOrders({ limit: 20 }, isOpen);
 
   const recentOrderItems = useMemo(() => {
     const list: {

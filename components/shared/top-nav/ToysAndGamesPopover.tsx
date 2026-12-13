@@ -18,7 +18,7 @@ export default function ToysAndGamesPopover({
   onMouseLeave,
   onClose,
 }: ToysAndGamesPopoverProps) {
-  const { data, isLoading } = useToysAndGames({ limit: 10 });
+  const { data, isLoading } = useToysAndGames({ limit: 10 }, isOpen);
   const products = data?.data || [];
 
   return (

@@ -4,10 +4,11 @@ import { CategoryGridData } from '@/lib/homepage-data';
 import { getImageUrl } from '@/lib/utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-export const useCategories = (page = 1, limit = 10) => {
+export const useCategories = (page = 1, limit = 10, enabled = true) => {
   return useQuery({
     queryKey: ['categories', page, limit],
     queryFn: () => getCategories(page, limit),
+    enabled,
   });
 };
 

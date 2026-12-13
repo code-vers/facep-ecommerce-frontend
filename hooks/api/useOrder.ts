@@ -11,14 +11,14 @@ export const orderKeys = {
   myOrderDetail: (orderId: string) => ['orders', 'my-orders', 'detail', orderId] as const,
 };
 
-export const useMyOrders = (params?: GetMyOrdersParams) => {
+export const useMyOrders = (params?: GetMyOrdersParams, enabled: boolean = true) => {
   const { session } = useAuth();
   const userId = session?.user?.id;
 
   return useQuery({
     queryKey: orderKeys.myOrders(params),
     queryFn: () => orderApi.getMyOrders(params),
-    enabled: Boolean(userId),
+    enabled: enabled && Boolean(userId),
   });
 };
 

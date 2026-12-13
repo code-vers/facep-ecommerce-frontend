@@ -18,7 +18,7 @@ export default function HolidayDealsPopover({
   onMouseLeave,
   onClose,
 }: HolidayDealsPopoverProps) {
-  const { data, isLoading } = useHolidayDeals({ limit: 10 });
+  const { data, isLoading } = useHolidayDeals({ limit: 10 }, isOpen);
   const products = data?.data || [];
 
   return (

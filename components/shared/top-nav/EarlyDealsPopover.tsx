@@ -18,7 +18,7 @@ export default function EarlyDealsPopover({
   onMouseLeave,
   onClose,
 }: EarlyDealsPopoverProps) {
-  const { data, isLoading } = useEarlyDeals({ limit: 10 });
+  const { data, isLoading } = useEarlyDeals({ limit: 10 }, isOpen);
   const products = data?.data || [];
 
   return (

@@ -40,8 +40,8 @@ export default function AllCategoriesDrawer({
   const [isRendered, setIsRendered] = useState(false);
   const [activeCategory, setActiveCategory] = useState<Category | null>(null);
 
-  // Fetch up to 100 categories with subcategories
-  const { data: categoriesData, isLoading } = useCategories(1, 100);
+  // Fetch up to 100 categories with subcategories only when drawer opens
+  const { data: categoriesData, isLoading } = useCategories(1, 100, isOpen);
   const categories = (categoriesData?.data || []).filter(
     (c) => c.isActive !== false
   );

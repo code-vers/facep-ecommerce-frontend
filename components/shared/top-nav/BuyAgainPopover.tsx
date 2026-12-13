@@ -29,7 +29,7 @@ export default function BuyAgainPopover({
   const { session } = useAuth();
   const addToCart = useCartStore((state) => state.addToCart);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { data: ordersData, isLoading: isOrdersLoading } = useMyOrders({ limit: 20 });
+  const { data: ordersData, isLoading: isOrdersLoading } = useMyOrders({ limit: 20 }, isOpen);
 
   const buyAgainItems = useMemo(() => {
     const map = new Map<
