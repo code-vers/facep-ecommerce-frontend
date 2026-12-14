@@ -11,6 +11,7 @@ interface TopNavItemProps {
   isOpen?: boolean;
   hasDropdown?: boolean;
   icon?: LucideIcon;
+  badgeClass?: string;
   onClick?: () => void;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
@@ -22,17 +23,32 @@ export default function TopNavItem({
   isOpen = false,
   hasDropdown = false,
   icon: Icon,
+  badgeClass,
   onClick,
   onMouseEnter,
   onMouseLeave,
 }: TopNavItemProps) {
+  const itemClasses = cn(
+    'flex shrink-0 items-center transition-all focus-visible:outline-none',
+    badgeClass
+      ? cn(
+          'gap-1 px-2.5 py-1.5 rounded-md border shadow-2xs',
+          badgeClass,
+          isOpen && 'ring-2 ring-white/80',
+        )
+      : cn(
+          'gap-1.5 px-2 py-1 rounded-xs text-white hover:bg-white/15 hover:text-[#FFF7ED] focus-visible:bg-white/20',
+          isOpen && 'bg-white/20 text-[#FFF7ED]',
+        ),
+  );
+
   // Clickable button without link (e.g. "All" drawer trigger)
   if (onClick) {
     return (
       <button
         type="button"
         onClick={onClick}
-        className="flex shrink-0 items-center gap-1.5 text-white hover:text-[#dec33a] transition-colors cursor-pointer focus-visible:outline-none focus-visible:text-[#dec33a]"
+        className={cn(itemClasses, 'cursor-pointer')}
         aria-label={label}
       >
         {Icon && <Icon size={18} className="shrink-0" strokeWidth={2.2} />}
@@ -49,17 +65,14 @@ export default function TopNavItem({
         onMouseLeave={onMouseLeave}
         className="shrink-0 flex items-center h-full"
       >
-        <Link
-          href={href}
-          className="flex shrink-0 items-center gap-1 text-white hover:text-[#dec33a] transition-colors focus-visible:outline-none focus-visible:text-[#dec33a]"
-        >
+        <Link href={href} className={itemClasses}>
           {Icon && <Icon size={18} className="shrink-0" strokeWidth={2.2} />}
           <span>{label}</span>
           <ChevronDown
             size={14}
             className={cn(
-              'transition-transform duration-200 opacity-80',
-              isOpen && 'rotate-180 text-[#dec33a]',
+              'transition-transform duration-200 opacity-85',
+              isOpen && 'rotate-180',
             )}
           />
         </Link>
@@ -70,10 +83,7 @@ export default function TopNavItem({
   // Plain link
   if (href) {
     return (
-      <Link
-        href={href}
-        className="flex shrink-0 items-center gap-1.5 text-white hover:text-[#dec33a] transition-colors focus-visible:outline-none focus-visible:text-[#dec33a]"
-      >
+      <Link href={href} className={itemClasses}>
         {Icon && <Icon size={18} className="shrink-0" strokeWidth={2.2} />}
         <span>{label}</span>
       </Link>
@@ -81,10 +91,7 @@ export default function TopNavItem({
   }
 
   return (
-    <button
-      type="button"
-      className="flex shrink-0 items-center gap-1.5 text-white hover:text-[#dec33a] transition-colors cursor-pointer focus-visible:outline-none focus-visible:text-[#dec33a]"
-    >
+    <button type="button" className={cn(itemClasses, 'cursor-pointer')}>
       {Icon && <Icon size={18} className="shrink-0" strokeWidth={2.2} />}
       <span>{label}</span>
     </button>
