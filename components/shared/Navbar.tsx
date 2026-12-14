@@ -76,11 +76,14 @@ function AccountBlock() {
 
   const addToCart = useCartStore((state) => state.addToCart);
 
-  // Fetch delivered orders for the Buy Again left column
-  const { data: ordersData, isLoading: ordersLoading } = useMyOrders({
-    status: 'Delivered',
-    limit: 20,
-  });
+  // Fetch delivered orders for the Buy Again left column only when Account dropdown is open
+  const { data: ordersData, isLoading: ordersLoading } = useMyOrders(
+    {
+      status: 'Delivered',
+      limit: 20,
+    },
+    isOpen,
+  );
 
   const rawOrders: BackendOrder[] = ordersData?.orders || [];
 
@@ -193,12 +196,12 @@ function AccountBlock() {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex shrink-0 flex-col items-start gap-0.5 text-left cursor-pointer py-1 px-1.5 rounded-xs hover:ring-1 hover:ring-white transition-all select-none"
+        className="flex shrink-0 flex-col items-start gap-0.5 text-left cursor-pointer py-1 px-2 rounded-md hover:bg-white/75 transition-colors select-none"
       >
-        <span className="text-[12px] leading-tight text-[#a9acb2] xl:text-[13px] truncate max-w-37.5">
+        <span className="text-[12px] leading-tight text-[#292524] xl:text-[13px] truncate max-w-37.5">
           {isLoggedIn ? (session?.user?.name ? `Hello, ${session.user.name.split(' ')[0]}` : 'Hello,') : 'Hello, sign in'}
         </span>
-        <span className="flex items-center gap-1 text-[14px] leading-tight font-bold text-white xl:text-[15px] whitespace-nowrap">
+        <span className="flex items-center gap-1 text-[14px] leading-tight font-bold text-[#1C1917] hover:text-[#7C2D12] xl:text-[15px] whitespace-nowrap">
           Account &amp; Lists
           <ChevronDownIcon />
         </span>
@@ -221,7 +224,7 @@ function AccountBlock() {
               <div>
                 <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-200">
                   <h3 className="text-[14px] font-bold text-gray-900 flex items-center gap-1.5">
-                    <RotateCcw size={14} className="text-[#dec33a]" />
+                    <RotateCcw size={14} className="text-[#EA580C]" />
                     <span>Buy Again</span>
                   </h3>
                   <Link
@@ -235,7 +238,7 @@ function AccountBlock() {
 
                 {!isLoggedIn ? (
                   <div className="py-8 flex flex-col items-center text-center justify-center gap-2.5 px-2">
-                    <div className="size-11 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200">
+                    <div className="size-11 rounded-full bg-orange-50 text-[#EA580C] flex items-center justify-center border border-orange-200">
                       <PackageCheck size={20} />
                     </div>
                     <span className="text-[13px] font-bold text-gray-900">
@@ -247,7 +250,7 @@ function AccountBlock() {
                     <Link
                       href="/login"
                       onClick={() => setIsOpen(false)}
-                      className="mt-1 px-4 py-1.5 bg-[#dec33a] hover:bg-[#c9b034] text-black font-bold text-[12px] rounded-xs shadow-2xs transition-colors"
+                      className="mt-1 px-4 py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold text-[12px] rounded-xs shadow-2xs transition-colors"
                     >
                       Sign In
                     </Link>
@@ -320,7 +323,7 @@ function AccountBlock() {
                             type="button"
                             onClick={(e) => handleQuickReorder(e, item)}
                             title="Add to cart"
-                            className="px-2.5 py-1 text-[11px] font-bold bg-[#dec33a] hover:bg-[#c9b034] active:bg-[#b49a2e] text-black rounded-xs shrink-0 flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
+                            className="px-2.5 py-1 text-[11px] font-bold bg-[#EA580C] hover:bg-[#C2410C] active:bg-[#9A3412] text-white rounded-xs shrink-0 flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
                           >
                             <ShoppingCart size={11} />
                             <span>Buy</span>
@@ -354,7 +357,7 @@ function AccountBlock() {
                     <Link
                       href="/login"
                       onClick={() => setIsOpen(false)}
-                      className="w-full py-2 bg-[#dec33a] hover:bg-[#c9b034] active:bg-[#b49a2e] text-black font-bold text-[13px] rounded-xs transition-colors shadow-2xs text-center cursor-pointer"
+                      className="w-full py-2 bg-[#EA580C] hover:bg-[#C2410C] active:bg-[#9A3412] text-white font-bold text-[13px] rounded-xs transition-colors shadow-2xs text-center cursor-pointer"
                     >
                       Sign In
                     </Link>
@@ -372,7 +375,7 @@ function AccountBlock() {
                 ) : (
                   <div className="pb-3.5 mb-3 border-b border-gray-100">
                     <div className="flex items-center gap-2.5">
-                      <div className="size-9 rounded-full bg-[#dec33a]/20 text-black font-bold flex items-center justify-center text-sm border border-[#dec33a]/40 shrink-0">
+                      <div className="size-9 rounded-full bg-[#FFF7ED] text-[#C2410C] font-bold flex items-center justify-center text-sm border border-[#FDBA74] shrink-0">
                         {session?.user?.name ? session.user.name.charAt(0).toUpperCase() : 'U'}
                       </div>
                       <div className="flex flex-col min-w-0">
@@ -416,56 +419,56 @@ function AccountBlock() {
                   <Link
                     href="/profile"
                     onClick={() => setIsOpen(false)}
-                    className="text-gray-700 hover:text-[#dec33a] hover:translate-x-0.5 transition-all py-0.5"
+                    className="text-gray-700 hover:text-[#EA580C] hover:translate-x-0.5 transition-all py-0.5"
                   >
                     Your Profile
                   </Link>
                   <Link
                     href="/orders"
                     onClick={() => setIsOpen(false)}
-                    className="text-gray-700 hover:text-[#dec33a] hover:translate-x-0.5 transition-all py-0.5"
+                    className="text-gray-700 hover:text-[#EA580C] hover:translate-x-0.5 transition-all py-0.5"
                   >
                     Your Orders
                   </Link>
                   <Link
                     href="/buy-again"
                     onClick={() => setIsOpen(false)}
-                    className="text-gray-700 hover:text-[#dec33a] hover:translate-x-0.5 transition-all py-0.5"
+                    className="text-gray-700 hover:text-[#EA580C] hover:translate-x-0.5 transition-all py-0.5"
                   >
                     Buy Again
                   </Link>
                   <Link
                     href="/coupons"
                     onClick={() => setIsOpen(false)}
-                    className="text-gray-700 hover:text-[#dec33a] hover:translate-x-0.5 transition-all py-0.5"
+                    className="text-gray-700 hover:text-[#EA580C] hover:translate-x-0.5 transition-all py-0.5"
                   >
                     Coupons
                   </Link>
                   <Link
                     href="/special-products"
                     onClick={() => setIsOpen(false)}
-                    className="text-gray-700 hover:text-[#dec33a] hover:translate-x-0.5 transition-all py-0.5"
+                    className="text-gray-700 hover:text-[#EA580C] hover:translate-x-0.5 transition-all py-0.5"
                   >
                     Special Products
                   </Link>
                   <Link
                     href="/early-deals"
                     onClick={() => setIsOpen(false)}
-                    className="text-gray-700 hover:text-[#dec33a] hover:translate-x-0.5 transition-all py-0.5"
+                    className="text-gray-700 hover:text-[#EA580C] hover:translate-x-0.5 transition-all py-0.5"
                   >
                     Early Deals
                   </Link>
                   <Link
                     href="/holiday-deals"
                     onClick={() => setIsOpen(false)}
-                    className="text-gray-700 hover:text-[#dec33a] hover:translate-x-0.5 transition-all py-0.5"
+                    className="text-gray-700 hover:text-[#EA580C] hover:translate-x-0.5 transition-all py-0.5"
                   >
                     Holiday Deals
                   </Link>
                   <Link
                     href="/customer-service"
                     onClick={() => setIsOpen(false)}
-                    className="text-gray-700 hover:text-[#dec33a] hover:translate-x-0.5 transition-all py-0.5"
+                    className="text-gray-700 hover:text-[#EA580C] hover:translate-x-0.5 transition-all py-0.5"
                   >
                     Customer Service
                   </Link>
@@ -473,7 +476,7 @@ function AccountBlock() {
                     <Link
                       href="/dashboard"
                       onClick={() => setIsOpen(false)}
-                      className="text-gray-700 hover:text-[#dec33a] hover:translate-x-0.5 transition-all py-0.5"
+                      className="text-gray-700 hover:text-[#EA580C] hover:translate-x-0.5 transition-all py-0.5"
                     >
                       {isAdmin ? 'Admin Dashboard' : 'Vendor Dashboard'}
                     </Link>
@@ -646,16 +649,19 @@ function NavbarSearch() {
 
   return (
     <div ref={searchContainerRef} className="relative order-2 flex min-w-0 w-full lg:order-1 lg:flex-1">
-      <form onSubmit={handleSubmit} className="flex min-w-0 w-full items-center">
+      <form
+        onSubmit={handleSubmit}
+        className="flex min-w-0 w-full items-center rounded-md border border-[#EA580C]/50 bg-white shadow-xs transition-all focus-within:border-[#C2410C] focus-within:ring-2 focus-within:ring-[#C2410C]/25 overflow-hidden"
+      >
         <button
           type="button"
           onClick={handleToggleAll}
           aria-expanded={isAllOpen}
           aria-label="Toggle all products menu"
-          className={`h-9.5 sm:h-10 shrink-0 items-center gap-1 rounded-l-sm px-2.5 sm:px-3 text-[13px] sm:text-[14px] leading-[1.2] transition-colors cursor-pointer select-none flex ${
+          className={`h-9.5 sm:h-10 shrink-0 items-center gap-1 px-2.5 sm:px-3 text-[13px] sm:text-[14px] leading-[1.2] border-r border-[#FDBA74] transition-colors cursor-pointer select-none flex ${
             isAllOpen
-              ? 'bg-[#b8b8bd] text-black font-semibold'
-              : 'bg-[#cacace] text-[#42454d] hover:bg-[#b8b8bd]'
+              ? 'bg-[#FED7AA] text-[#7C2D12] font-semibold'
+              : 'bg-[#FFF7ED] text-[#9A3412] hover:bg-[#FFEDD5]'
           }`}
         >
           <span>All</span>
@@ -685,7 +691,7 @@ function NavbarSearch() {
               }
             }}
             placeholder="Search products..."
-            className="h-5 min-w-0 flex-1 bg-transparent text-[14px] leading-[1.2] text-[#42454d] outline-none placeholder:text-[#42454d]/50"
+            className="h-5 min-w-0 flex-1 bg-transparent text-[14px] leading-[1.2] text-[#1C1917] outline-none placeholder:text-[#78716C]"
           />
           {searchQuery && (
             <button
@@ -704,7 +710,7 @@ function NavbarSearch() {
 
         <button
           type="submit"
-          className="flex h-9.5 sm:h-10 shrink-0 items-center justify-center rounded-r-sm bg-[#dec33a] px-3.5 sm:px-4 text-black hover:bg-[#c9b034] transition-colors cursor-pointer"
+          className="flex h-9.5 sm:h-10 shrink-0 items-center justify-center bg-[#C2410C] px-4 sm:px-4.5 text-white hover:bg-[#9A3412] active:bg-[#7C2D12] transition-colors cursor-pointer"
           aria-label="Search"
         >
           <SearchIcon />
@@ -732,7 +738,7 @@ function NavbarSearch() {
           {showAllDropdown ? (
             isAllLoading && !allProducts.length ? (
               <div className="flex items-center justify-center gap-2 p-6 text-[14px] text-gray-500">
-                <span className="h-4 w-4 border-2 border-[#dec33a] border-t-transparent rounded-full animate-spin" />
+                <span className="h-4 w-4 border-2 border-[#EA580C] border-t-transparent rounded-full animate-spin" />
                 Loading products...
               </div>
             ) : allProducts.length > 0 ? (
@@ -750,7 +756,7 @@ function NavbarSearch() {
                 <button
                   type="button"
                   onClick={handleViewAllProducts}
-                  className="flex items-center justify-center gap-1.5 w-full py-2.5 px-4 bg-gray-50 hover:bg-[#dec33a]/20 border-t border-gray-200 text-[13px] font-semibold text-[#165DD0] transition-colors cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 w-full py-2.5 px-4 bg-gray-50 hover:bg-[#FFF7ED] border-t border-gray-200 text-[13px] font-semibold text-[#C2410C] transition-colors cursor-pointer"
                 >
                   <span>View all products</span>
                   {allTotalCount > 0 && (
@@ -767,7 +773,7 @@ function NavbarSearch() {
           ) : (
             isSearchLoading && !searchProducts.length ? (
               <div className="flex items-center justify-center gap-2 p-6 text-[14px] text-gray-500">
-                <span className="h-4 w-4 border-2 border-[#dec33a] border-t-transparent rounded-full animate-spin" />
+                <span className="h-4 w-4 border-2 border-[#EA580C] border-t-transparent rounded-full animate-spin" />
                 Searching products...
               </div>
             ) : searchProducts.length > 0 ? (
@@ -785,7 +791,7 @@ function NavbarSearch() {
                 <button
                   type="button"
                   onClick={handleSeeMoreSearch}
-                  className="flex items-center justify-center gap-1.5 w-full py-2.5 px-4 bg-gray-50 hover:bg-[#dec33a]/20 border-t border-gray-200 text-[13px] font-semibold text-[#165DD0] transition-colors cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 w-full py-2.5 px-4 bg-gray-50 hover:bg-[#FFF7ED] border-t border-gray-200 text-[13px] font-semibold text-[#C2410C] transition-colors cursor-pointer"
                 >
                   <span>See more results for &ldquo;{searchQuery.trim()}&rdquo;</span>
                   {searchTotalCount > 0 && (
@@ -820,11 +826,11 @@ export default function Navbar() {
   const cartItemsCount = isClient ? items.reduce((acc, item) => acc + item.quantity, 0) : 0;
 
   return (
-    <header className="w-full bg-black text-white">
+    <header className="w-full bg-linear-to-r from-[#FDBA74] via-[#FCA55D] to-[#FB923C] text-[#1C1917] border-b border-[#EA580C]/40">
       <div className="flex w-full flex-col gap-2.5 px-2.5 py-2 sm:px-3.5 sm:py-2.5 md:px-4 lg:flex-row lg:items-center lg:gap-4 xl:gap-6">
         <div className="flex items-center justify-between gap-4 lg:shrink-0">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 transition-opacity hover:opacity-90 rounded-md" aria-label="Facep home">
-            <div className="relative h-9.5 w-28 sm:h-10.5 sm:w-31 md:h-11.5 md:w-34 xl:h-12 xl:w-35 overflow-hidden rounded-md p-1 shadow-xs">
+            <div className="relative h-9.5 w-28 sm:h-10.5 sm:w-31 md:h-11.5 md:w-34 xl:h-12 xl:w-35 overflow-hidden rounded-md bg-white border border-[#EA580C]/30 p-1 shadow-xs">
               <Image
                 src="/logo1.jpg"
                 alt="Facep"
@@ -836,9 +842,9 @@ export default function Navbar() {
           </Link>
 
           <div className="flex items-center gap-3 lg:hidden">
-            <Link href="/cart" className="flex items-center gap-1 text-white hover:text-[#dec33a] transition-all">
+            <Link href="/cart" className="flex items-center gap-1 text-[#1C1917] hover:text-[#7C2D12] transition-colors">
               <CartIcon />
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-[10px] bg-[#dec33a] px-1.5 text-[12px] leading-[1.3] font-normal text-black">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-[10px] bg-[#C2410C] px-1.5 text-[12px] leading-[1.3] font-semibold text-white">
                 {cartItemsCount}
               </span>
             </Link>
@@ -850,14 +856,14 @@ export default function Navbar() {
 
           <div className="order-1 hidden shrink-0 items-center gap-4 lg:order-2 lg:flex xl:gap-6">
             <AccountBlock />
-            <Link href="/orders" className="shrink-0 text-[14px] leading-[1.2] font-bold text-white xl:text-[15px] hover:text-[#dec33a] transition-all">
+            <Link href="/orders" className="shrink-0 text-[14px] leading-[1.2] font-bold text-[#1C1917] xl:text-[15px] hover:text-[#7C2D12] px-2 py-1 rounded-md hover:bg-white/45 transition-colors">
               Returns &amp; Orders
             </Link>
 
-            <Link href="/cart" className="flex shrink-0 items-center justify-center gap-1 text-white hover:text-[#dec33a] transition-all">
+            <Link href="/cart" className="flex shrink-0 items-center justify-center gap-1.5 text-[#1C1917] hover:text-[#7C2D12] px-2 py-1 rounded-md hover:bg-white/45 transition-colors">
               <CartIcon />
               <span className="hidden text-[14px] leading-[1.2] font-bold xl:inline xl:text-[15px]">Cart</span>
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-[10px] bg-[#dec33a] px-1.5 py-0.5 text-[12px] leading-[1.3] font-normal text-black">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-[10px] bg-[#C2410C] px-1.5 py-0.5 text-[12px] leading-[1.3] font-semibold text-white">
                 {cartItemsCount}
               </span>
             </Link>
