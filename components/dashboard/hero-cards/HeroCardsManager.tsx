@@ -2,7 +2,16 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ExternalLink, Loader2, Palette, PenLine, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ExternalLink,
+  Loader2,
+  Palette,
+  PenLine,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import {
   useAdminHeroCards,
@@ -12,7 +21,7 @@ import {
   useUpdateHeroSectionSettings,
 } from '@/hooks/api/useHeroCard';
 import type { HeroCard } from '@/lib/api/heroCard';
-import { useSixHourSlot } from '@/lib/navTheme';
+import { useNextSwitchLabel, useSixHourSlot } from '@/lib/navTheme';
 import HeroCardVisual from './HeroCardVisual';
 import HeroCardFormModal from './HeroCardFormModal';
 
@@ -27,8 +36,11 @@ interface DualNavColorCardProps {
   defaultPreview1: string;
   defaultPreview2: string;
   activeSlot: 0 | 1;
+  switchedAt?: string | null;
+  isSwitching?: boolean;
   onChangeColor1: (val: string) => void;
   onChangeColor2: (val: string) => void;
+  onSelectActiveSlot: (slot: 0 | 1) => void;
 }
 
 function DualNavColorCard({
@@ -39,11 +51,16 @@ function DualNavColorCard({
   defaultPreview1,
   defaultPreview2,
   activeSlot,
+  switchedAt,
+  isSwitching = false,
   onChangeColor1,
   onChangeColor2,
+  onSelectActiveSlot,
 }: DualNavColorCardProps) {
   const valid1 = HEX_COLOR_REGEX.test(color1.trim());
   const valid2 = HEX_COLOR_REGEX.test(color2.trim());
+  const bothConfigured = valid1 && valid2;
+  const nextSwitchLabel = useNextSwitchLabel(switchedAt);
 
   const slots = [
     { label: 'Color 1', val: color1, valid: valid1, fallback: defaultPreview1, onChange: onChangeColor1, slot: 0 },
@@ -57,18 +74,40 @@ function DualNavColorCard({
           <h3 className="text-[13px] font-semibold text-black">{title}</h3>
           <p className="text-[11px] text-[#686F7D]">{description}</p>
         </div>
-        <span className="text-[11px] font-medium px-2 py-0.5 rounded-xs bg-amber-50 border border-amber-200 text-amber-800 shrink-0">
-          Switches every 6h
-        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {bothConfigured && (
+            <button
+              type="button"
+              onClick={() => onSelectActiveSlot(activeSlot === 0 ? 1 : 0)}
+              disabled={isSwitching}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-xs bg-[#2b323b] hover:bg-black text-white cursor-pointer disabled:opacity-50"
+              title="Switch active color now and restart 6h timer"
+            >
+              <ArrowLeftRight size={11} />
+              <span>Switch</span>
+            </button>
+          )}
+          <span className="text-[11px] font-medium px-2 py-0.5 rounded-xs bg-amber-50 border border-amber-200 text-amber-800">
+            {bothConfigured ? `Next: ${nextSwitchLabel}` : '6h auto-switch'}
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {slots.map(({ label, val, valid, fallback, onChange, slot }) => {
-          const isCurrentlyActive = activeSlot === slot || (!valid1 && valid2 && slot === 1) || (valid1 && !valid2 && slot === 0);
+          const isCurrentlyActive =
+            (bothConfigured && activeSlot === slot) ||
+            (!valid1 && valid2 && slot === 1) ||
+            (valid1 && !valid2 && slot === 0);
+
           return (
             <div
               key={label}
-              className="flex items-center justify-between gap-2 border border-[#E5E5E6] rounded-sm px-2.5 py-1.5 bg-[#F9FAFB]"
+              className={`flex items-center justify-between gap-2 border rounded-sm px-2.5 py-1.5 transition-colors ${
+                isCurrentlyActive
+                  ? 'border-emerald-300 bg-emerald-50/40'
+                  : 'border-[#E5E5E6] bg-[#F9FAFB]'
+              }`}
             >
               <div className="flex items-center gap-2 min-w-0">
                 <input
@@ -79,13 +118,23 @@ function DualNavColorCard({
                   title={`Pick ${label}`}
                 />
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[11px] font-medium text-[#42454D]">{label}</span>
-                    {(valid1 || valid2) && isCurrentlyActive && (
-                      <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1 rounded-xs">
-                        Active Now
+                    {isCurrentlyActive ? (
+                      <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-100 border border-emerald-200 px-1.5 rounded-xs">
+                        Active
                       </span>
-                    )}
+                    ) : valid ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelectActiveSlot(slot)}
+                        disabled={isSwitching}
+                        className="text-[10px] font-semibold text-[#165DD0] bg-blue-50 hover:bg-blue-100 border border-blue-200 px-1.5 rounded-xs cursor-pointer disabled:opacity-50"
+                        title={`Activate ${label} now and count 6 hours`}
+                      >
+                        Use Now
+                      </button>
+                    ) : null}
                   </div>
                   <input
                     type="text"
@@ -117,7 +166,14 @@ function DualNavColorCard({
 export default function HeroCardsManager() {
   const { data: cards = [], isLoading, isError, refetch } = useAdminHeroCards();
   const { data: heroSettings } = useHeroSectionSettings();
-  const slotIndex = useSixHourSlot();
+  const topSlotIndex = useSixHourSlot(
+    heroSettings?.topNavStartSlot,
+    heroSettings?.topNavSwitchedAt,
+  );
+  const subSlotIndex = useSixHourSlot(
+    heroSettings?.subNavStartSlot,
+    heroSettings?.subNavSwitchedAt,
+  );
   const updateMutation = useUpdateHeroCard();
   const deleteMutation = useDeleteHeroCard();
   const updateSettingsMutation = useUpdateHeroSectionSettings();
@@ -200,8 +256,10 @@ export default function HeroCardsManager() {
         heroBgAngle: 90,
         topNavColor1: null,
         topNavColor2: null,
+        topNavStartSlot: 0,
         subNavColor1: null,
         subNavColor2: null,
+        subNavStartSlot: 0,
       });
       setBgColorDraft('');
       setBgAngleDraft(90);
@@ -212,6 +270,49 @@ export default function HeroCardsManager() {
       toast.success('All hero & navbar colors reset to default.');
     } catch {
       toast.error('Failed to reset theme colors.');
+    }
+  };
+
+  const handleSelectNavActiveSlot = async (target: 'top' | 'sub', slot: 0 | 1) => {
+    const color1 = target === 'top' ? effectiveTopNav1.trim() : effectiveSubNav1.trim();
+    const color2 = target === 'top' ? effectiveTopNav2.trim() : effectiveSubNav2.trim();
+    const selectedColor = slot === 0 ? color1 : color2;
+
+    if (!HEX_COLOR_REGEX.test(selectedColor)) {
+      toast.error(`Please enter a valid hex color for Color ${slot + 1} first.`);
+      return;
+    }
+    if ((color1 && !HEX_COLOR_REGEX.test(color1)) || (color2 && !HEX_COLOR_REGEX.test(color2))) {
+      toast.error('Please enter valid hex color codes before switching.');
+      return;
+    }
+
+    try {
+      await updateSettingsMutation.mutateAsync(
+        target === 'top'
+          ? {
+              topNavColor1: color1 || null,
+              topNavColor2: color2 || null,
+              topNavStartSlot: slot,
+            }
+          : {
+              subNavColor1: color1 || null,
+              subNavColor2: color2 || null,
+              subNavStartSlot: slot,
+            },
+      );
+      if (target === 'top') {
+        setTopNavColor1Draft(null);
+        setTopNavColor2Draft(null);
+      } else {
+        setSubNavColor1Draft(null);
+        setSubNavColor2Draft(null);
+      }
+      toast.success(
+        `${target === 'top' ? '1st' : '2nd'} navbar switched to Color ${slot + 1}. Auto-switches again in 6 hours.`,
+      );
+    } catch {
+      toast.error('Failed to switch active navbar color.');
     }
   };
 
@@ -365,25 +466,31 @@ export default function HeroCardsManager() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
           <DualNavColorCard
             title="1st Navbar Colors (Logo, Search & Cart)"
-            description="Select 2 colors (e.g. Blue & Orange); switches automatically every 6 hours."
+            description="Select 2 colors (e.g. Blue & Orange); auto-switches every 6h or switch manually."
             color1={effectiveTopNav1}
             color2={effectiveTopNav2}
             defaultPreview1="#FB923C"
             defaultPreview2="#2563EB"
-            activeSlot={slotIndex}
+            activeSlot={topSlotIndex}
+            switchedAt={heroSettings?.topNavSwitchedAt}
+            isSwitching={updateSettingsMutation.isPending}
             onChangeColor1={setTopNavColor1Draft}
             onChangeColor2={setTopNavColor2Draft}
+            onSelectActiveSlot={(slot) => handleSelectNavActiveSlot('top', slot)}
           />
           <DualNavColorCard
             title="2nd Navbar Colors (Category Links Bar)"
-            description="Select 2 colors for the category bar; switches automatically every 6 hours."
+            description="Select 2 colors for the category bar; auto-switches every 6h or switch manually."
             color1={effectiveSubNav1}
             color2={effectiveSubNav2}
             defaultPreview1="#C2410C"
             defaultPreview2="#1E40AF"
-            activeSlot={slotIndex}
+            activeSlot={subSlotIndex}
+            switchedAt={heroSettings?.subNavSwitchedAt}
+            isSwitching={updateSettingsMutation.isPending}
             onChangeColor1={setSubNavColor1Draft}
             onChangeColor2={setSubNavColor2Draft}
+            onSelectActiveSlot={(slot) => handleSelectNavActiveSlot('sub', slot)}
           />
         </div>
 

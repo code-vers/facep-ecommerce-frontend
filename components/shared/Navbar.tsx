@@ -855,7 +855,10 @@ const emptySubscribe = () => () => {};
 export default function Navbar() {
   const { items } = useCartStore();
   const { data: heroSettings } = useHeroSectionSettings();
-  const slotIndex = useSixHourSlot();
+  const slotIndex = useSixHourSlot(
+    heroSettings?.topNavStartSlot,
+    heroSettings?.topNavSwitchedAt,
+  );
   const isClient = useSyncExternalStore(
     emptySubscribe,
     () => true,

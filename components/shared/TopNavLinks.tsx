@@ -101,7 +101,10 @@ export default function TopNavLinks() {
   const [activeDropdown, setActiveDropdown] = useState<NavDropdownType | null>(null);
   const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
   const { data: heroSettings } = useHeroSectionSettings();
-  const slotIndex = useSixHourSlot();
+  const slotIndex = useSixHourSlot(
+    heroSettings?.subNavStartSlot,
+    heroSettings?.subNavSwitchedAt,
+  );
 
   const activeSubColor = resolveAlternatingColor(
     heroSettings?.subNavColor1,

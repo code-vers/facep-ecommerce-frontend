@@ -88,8 +88,12 @@ export interface HeroSectionSettings {
   heroBgAngle: number;
   topNavColor1: string | null;
   topNavColor2: string | null;
+  topNavStartSlot: number;
+  topNavSwitchedAt: string;
   subNavColor1: string | null;
   subNavColor2: string | null;
+  subNavStartSlot: number;
+  subNavSwitchedAt: string;
 }
 
 export const deleteHeroCard = async (id: string): Promise<HeroCard> => {

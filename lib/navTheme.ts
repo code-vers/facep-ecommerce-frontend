@@ -1,41 +1,93 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 export const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 
-export function getSixHourSlot(): 0 | 1 {
-  return (Math.floor(Date.now() / SIX_HOURS_MS) % 2) as 0 | 1;
+export function computeAnchoredSixHourSlot(
+  startSlot = 0,
+  switchedAt?: string | null,
+  nowMs = Date.now(),
+): 0 | 1 {
+  const base = startSlot === 1 ? 1 : 0;
+  const anchorMs = switchedAt ? new Date(switchedAt).getTime() : 0;
+  if (!anchorMs || Number.isNaN(anchorMs)) {
+    return ((base + Math.floor(nowMs / SIX_HOURS_MS)) % 2) as 0 | 1;
+  }
+  const elapsed = Math.max(0, nowMs - anchorMs);
+  const steps = Math.floor(elapsed / SIX_HOURS_MS);
+  return ((base + steps) % 2) as 0 | 1;
 }
 
-function subscribeSixHourBoundary(onChange: () => void): () => void {
-  if (typeof window === 'undefined') return () => {};
-
-  let timerId: number | null = null;
-  const scheduleNext = () => {
-    const now = Date.now();
-    const nextBoundary = (Math.floor(now / SIX_HOURS_MS) + 1) * SIX_HOURS_MS;
-    const delay = Math.max(1000, nextBoundary - now + 50);
-    // Keep within 32-bit timer max safely
-    timerId = window.setTimeout(() => {
-      onChange();
-      scheduleNext();
-    }, delay);
-  };
-
-  scheduleNext();
-  return () => {
-    if (timerId !== null) window.clearTimeout(timerId);
-  };
+export function getRemainingSixHourMs(
+  switchedAt?: string | null,
+  nowMs = Date.now(),
+): number {
+  const anchorMs = switchedAt ? new Date(switchedAt).getTime() : 0;
+  if (!anchorMs || Number.isNaN(anchorMs)) {
+    const nextBoundary = (Math.floor(nowMs / SIX_HOURS_MS) + 1) * SIX_HOURS_MS;
+    return Math.max(0, nextBoundary - nowMs);
+  }
+  const elapsed = Math.max(0, nowMs - anchorMs);
+  const nextStep = Math.floor(elapsed / SIX_HOURS_MS) + 1;
+  return Math.max(0, anchorMs + nextStep * SIX_HOURS_MS - nowMs);
 }
 
 /**
- * Returns 0 or 1, flipping automatically every 6 hours without hydration mismatches.
+ * Returns 0 or 1, flipping automatically every 6 hours anchored to switchedAt
+ * without hydration mismatches.
  */
-export function useSixHourSlot(): 0 | 1 {
-  return useSyncExternalStore(
-    subscribeSixHourBoundary,
-    getSixHourSlot,
-    () => 0,
+export function useSixHourSlot(startSlot = 0, switchedAt?: string | null): 0 | 1 {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (typeof window === 'undefined') return () => {};
+      let timerId: number | null = null;
+
+      const scheduleNext = () => {
+        const delay = Math.max(1000, getRemainingSixHourMs(switchedAt) + 50);
+        timerId = window.setTimeout(() => {
+          onChange();
+          scheduleNext();
+        }, delay);
+      };
+
+      scheduleNext();
+      return () => {
+        if (timerId !== null) window.clearTimeout(timerId);
+      };
+    },
+    [switchedAt],
   );
+
+  const getSnapshot = useCallback(
+    () => computeAnchoredSixHourSlot(startSlot, switchedAt),
+    [startSlot, switchedAt],
+  );
+  const getServerSnapshot = useCallback(
+    () => (startSlot === 1 ? 1 : 0) as 0 | 1,
+    [startSlot],
+  );
+
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+/**
+ * Returns a human-readable countdown until the next automatic 6h color flip (updates every minute).
+ */
+export function useNextSwitchLabel(switchedAt?: string | null): string {
+  const subscribe = useCallback((onChange: () => void) => {
+    if (typeof window === 'undefined') return () => {};
+    const id = window.setInterval(onChange, 60 * 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const getSnapshot = useCallback(() => {
+    const remaining = getRemainingSixHourMs(switchedAt);
+    const totalMinutes = Math.max(1, Math.ceil(remaining / 60000));
+    const hours = Math.floor(totalMinutes / 60);
+    const mins = totalMinutes % 60;
+    return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+  }, [switchedAt]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, () => '6h 0m');
 }
 
 /**
