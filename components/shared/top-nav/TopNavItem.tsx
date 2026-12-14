@@ -12,6 +12,7 @@ interface TopNavItemProps {
   hasDropdown?: boolean;
   icon?: LucideIcon;
   badgeClass?: string;
+  isLightSurface?: boolean;
   onClick?: () => void;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
@@ -24,6 +25,7 @@ export default function TopNavItem({
   hasDropdown = false,
   icon: Icon,
   badgeClass,
+  isLightSurface = false,
   onClick,
   onMouseEnter,
   onMouseLeave,
@@ -32,14 +34,19 @@ export default function TopNavItem({
     'flex shrink-0 items-center transition-all focus-visible:outline-none',
     badgeClass
       ? cn(
-          'gap-1 px-2.5 py-1.5 rounded-md border shadow-2xs',
+          'gap-1 px-2.5 py-1.5 rounded-md border shadow-xs',
           badgeClass,
-          isOpen && 'ring-2 ring-white/80',
+          isOpen && (isLightSurface ? 'ring-2 ring-black/40' : 'ring-2 ring-white/80'),
         )
-      : cn(
-          'gap-1.5 px-2 py-1 rounded-xs text-white hover:bg-white/15 hover:text-[#FFF7ED] focus-visible:bg-white/20',
-          isOpen && 'bg-white/20 text-[#FFF7ED]',
-        ),
+      : isLightSurface
+        ? cn(
+            'gap-1.5 px-2 py-1 rounded-xs text-[#1C1917] hover:bg-black/10 focus-visible:bg-black/15',
+            isOpen && 'bg-black/15',
+          )
+        : cn(
+            'gap-1.5 px-2 py-1 rounded-xs text-white hover:bg-white/15 hover:text-[#FFF7ED] focus-visible:bg-white/20',
+            isOpen && 'bg-white/20 text-[#FFF7ED]',
+          ),
   );
 
   // Clickable button without link (e.g. "All" drawer trigger)

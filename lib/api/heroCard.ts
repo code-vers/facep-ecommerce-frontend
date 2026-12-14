@@ -86,6 +86,10 @@ export const updateHeroCard = async ({ id, ...payload }: UpdateHeroCardPayload):
 export interface HeroSectionSettings {
   heroBgColor: string | null;
   heroBgAngle: number;
+  topNavColor1: string | null;
+  topNavColor2: string | null;
+  subNavColor1: string | null;
+  subNavColor2: string | null;
 }
 
 export const deleteHeroCard = async (id: string): Promise<HeroCard> => {

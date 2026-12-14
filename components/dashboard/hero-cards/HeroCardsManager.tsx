@@ -12,15 +12,112 @@ import {
   useUpdateHeroSectionSettings,
 } from '@/hooks/api/useHeroCard';
 import type { HeroCard } from '@/lib/api/heroCard';
+import { useSixHourSlot } from '@/lib/navTheme';
 import HeroCardVisual from './HeroCardVisual';
 import HeroCardFormModal from './HeroCardFormModal';
 
 const HERO_BG_PRESETS = ['#FEF3C7', '#FED7AA', '#BAE6FD', '#A7F3D0', '#DDD6FE', '#FECDD3', '#1E3A8A'];
 const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}){1,2}$/;
 
+interface DualNavColorCardProps {
+  title: string;
+  description: string;
+  color1: string;
+  color2: string;
+  defaultPreview1: string;
+  defaultPreview2: string;
+  activeSlot: 0 | 1;
+  onChangeColor1: (val: string) => void;
+  onChangeColor2: (val: string) => void;
+}
+
+function DualNavColorCard({
+  title,
+  description,
+  color1,
+  color2,
+  defaultPreview1,
+  defaultPreview2,
+  activeSlot,
+  onChangeColor1,
+  onChangeColor2,
+}: DualNavColorCardProps) {
+  const valid1 = HEX_COLOR_REGEX.test(color1.trim());
+  const valid2 = HEX_COLOR_REGEX.test(color2.trim());
+
+  const slots = [
+    { label: 'Color 1', val: color1, valid: valid1, fallback: defaultPreview1, onChange: onChangeColor1, slot: 0 },
+    { label: 'Color 2', val: color2, valid: valid2, fallback: defaultPreview2, onChange: onChangeColor2, slot: 1 },
+  ] as const;
+
+  return (
+    <div className="p-3.5 border border-[#E5E5E6] rounded-sm bg-white space-y-2.5">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h3 className="text-[13px] font-semibold text-black">{title}</h3>
+          <p className="text-[11px] text-[#686F7D]">{description}</p>
+        </div>
+        <span className="text-[11px] font-medium px-2 py-0.5 rounded-xs bg-amber-50 border border-amber-200 text-amber-800 shrink-0">
+          Switches every 6h
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {slots.map(({ label, val, valid, fallback, onChange, slot }) => {
+          const isCurrentlyActive = activeSlot === slot || (!valid1 && valid2 && slot === 1) || (valid1 && !valid2 && slot === 0);
+          return (
+            <div
+              key={label}
+              className="flex items-center justify-between gap-2 border border-[#E5E5E6] rounded-sm px-2.5 py-1.5 bg-[#F9FAFB]"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <input
+                  type="color"
+                  value={valid ? val.trim() : fallback}
+                  onChange={(e) => onChange(e.target.value)}
+                  className="w-6 h-6 cursor-pointer border-0 bg-transparent p-0 shrink-0"
+                  title={`Pick ${label}`}
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-medium text-[#42454D]">{label}</span>
+                    {(valid1 || valid2) && isCurrentlyActive && (
+                      <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1 rounded-xs">
+                        Active Now
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={val}
+                    onChange={(e) => onChange(e.target.value)}
+                    placeholder={`Default (${fallback})`}
+                    className="w-28 text-[12px] font-mono text-black bg-transparent outline-none"
+                  />
+                </div>
+              </div>
+              {val && (
+                <button
+                  type="button"
+                  onClick={() => onChange('')}
+                  className="text-[11px] text-[#686F7D] hover:text-red-600 cursor-pointer shrink-0"
+                  title={`Clear ${label}`}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function HeroCardsManager() {
   const { data: cards = [], isLoading, isError, refetch } = useAdminHeroCards();
   const { data: heroSettings } = useHeroSectionSettings();
+  const slotIndex = useSixHourSlot();
   const updateMutation = useUpdateHeroCard();
   const deleteMutation = useDeleteHeroCard();
   const updateSettingsMutation = useUpdateHeroSectionSettings();
@@ -29,42 +126,92 @@ export default function HeroCardsManager() {
   const [editingCard, setEditingCard] = useState<HeroCard | null>(null);
   const [bgColorDraft, setBgColorDraft] = useState<string | null>(null);
   const [bgAngleDraft, setBgAngleDraft] = useState<number | null>(null);
+  const [topNavColor1Draft, setTopNavColor1Draft] = useState<string | null>(null);
+  const [topNavColor2Draft, setTopNavColor2Draft] = useState<string | null>(null);
+  const [subNavColor1Draft, setSubNavColor1Draft] = useState<string | null>(null);
+  const [subNavColor2Draft, setSubNavColor2Draft] = useState<string | null>(null);
 
   const effectiveBgColor = bgColorDraft !== null ? bgColorDraft : (heroSettings?.heroBgColor ?? '');
   const effectiveBgAngle = bgAngleDraft !== null ? bgAngleDraft : (heroSettings?.heroBgAngle ?? 90);
-  const hasValidHexColor = HEX_COLOR_REGEX.test(effectiveBgColor.trim());
+  const effectiveTopNav1 =
+    topNavColor1Draft !== null ? topNavColor1Draft : (heroSettings?.topNavColor1 ?? '');
+  const effectiveTopNav2 =
+    topNavColor2Draft !== null ? topNavColor2Draft : (heroSettings?.topNavColor2 ?? '');
+  const effectiveSubNav1 =
+    subNavColor1Draft !== null ? subNavColor1Draft : (heroSettings?.subNavColor1 ?? '');
+  const effectiveSubNav2 =
+    subNavColor2Draft !== null ? subNavColor2Draft : (heroSettings?.subNavColor2 ?? '');
 
-  const handleSaveHeroBackground = async () => {
-    const trimmed = effectiveBgColor.trim();
-    if (trimmed && !HEX_COLOR_REGEX.test(trimmed)) {
-      toast.error('Please enter a valid hex color code (e.g. #BAE6FD).');
-      return;
+  const hasValidHexColor = HEX_COLOR_REGEX.test(effectiveBgColor.trim());
+  const hasAnyThemeOverride = Boolean(
+    heroSettings?.heroBgColor ||
+      heroSettings?.topNavColor1 ||
+      heroSettings?.topNavColor2 ||
+      heroSettings?.subNavColor1 ||
+      heroSettings?.subNavColor2 ||
+      effectiveBgColor ||
+      effectiveTopNav1 ||
+      effectiveTopNav2 ||
+      effectiveSubNav1 ||
+      effectiveSubNav2,
+  );
+
+  const handleSaveThemeSettings = async () => {
+    const colorChecks = [
+      { label: 'Hero Background', value: effectiveBgColor.trim() },
+      { label: '1st Navbar Color 1', value: effectiveTopNav1.trim() },
+      { label: '1st Navbar Color 2', value: effectiveTopNav2.trim() },
+      { label: '2nd Navbar Color 1', value: effectiveSubNav1.trim() },
+      { label: '2nd Navbar Color 2', value: effectiveSubNav2.trim() },
+    ];
+
+    for (const check of colorChecks) {
+      if (check.value && !HEX_COLOR_REGEX.test(check.value)) {
+        toast.error(`Invalid hex color code in ${check.label} (e.g. #1D4ED8).`);
+        return;
+      }
     }
 
     try {
       await updateSettingsMutation.mutateAsync({
-        heroBgColor: trimmed || null,
+        heroBgColor: effectiveBgColor.trim() || null,
         heroBgAngle: effectiveBgAngle,
+        topNavColor1: effectiveTopNav1.trim() || null,
+        topNavColor2: effectiveTopNav2.trim() || null,
+        subNavColor1: effectiveSubNav1.trim() || null,
+        subNavColor2: effectiveSubNav2.trim() || null,
       });
       setBgColorDraft(null);
       setBgAngleDraft(null);
-      toast.success('Hero section background updated.');
+      setTopNavColor1Draft(null);
+      setTopNavColor2Draft(null);
+      setSubNavColor1Draft(null);
+      setSubNavColor2Draft(null);
+      toast.success('Hero & navbar colors updated.');
     } catch {
-      toast.error('Failed to update hero section background.');
+      toast.error('Failed to update theme colors.');
     }
   };
 
-  const handleResetHeroBackground = async () => {
+  const handleResetThemeSettings = async () => {
     try {
       await updateSettingsMutation.mutateAsync({
         heroBgColor: null,
         heroBgAngle: 90,
+        topNavColor1: null,
+        topNavColor2: null,
+        subNavColor1: null,
+        subNavColor2: null,
       });
       setBgColorDraft('');
       setBgAngleDraft(90);
-      toast.success('Hero section background reset to white.');
+      setTopNavColor1Draft('');
+      setTopNavColor2Draft('');
+      setSubNavColor1Draft('');
+      setSubNavColor2Draft('');
+      toast.success('All hero & navbar colors reset to default.');
     } catch {
-      toast.error('Failed to reset hero section background.');
+      toast.error('Failed to reset theme colors.');
     }
   };
 
@@ -195,29 +342,6 @@ export default function HeroCardsManager() {
                 Top→Bottom
               </button>
             </div>
-
-            {/* Save & Reset Actions */}
-            <button
-              type="button"
-              onClick={handleSaveHeroBackground}
-              disabled={updateSettingsMutation.isPending}
-              className="px-3.5 py-1.5 rounded-sm bg-[#2b323b] hover:bg-black text-white text-[12px] font-medium cursor-pointer disabled:opacity-50"
-            >
-              {updateSettingsMutation.isPending ? 'Saving...' : 'Save Background'}
-            </button>
-
-            {(heroSettings?.heroBgColor || effectiveBgColor) && (
-              <button
-                type="button"
-                onClick={handleResetHeroBackground}
-                disabled={updateSettingsMutation.isPending}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-[#E5E5E6] bg-white hover:bg-gray-50 text-[#42454D] text-[12px] font-medium cursor-pointer disabled:opacity-50"
-                title="Reset to plain white"
-              >
-                <RotateCcw size={12} />
-                <span>Reset</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -235,6 +359,56 @@ export default function HeroCardsManager() {
               ? `Preview: linear-gradient(${effectiveBgAngle}deg, ${effectiveBgColor.trim()} 0%, #FFFFFF 100%)`
               : 'Preview: Plain White (#FFFFFF)'}
           </span>
+        </div>
+
+        {/* 1st & 2nd Navbar 6-Hour Alternating Colors */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+          <DualNavColorCard
+            title="1st Navbar Colors (Logo, Search & Cart)"
+            description="Select 2 colors (e.g. Blue & Orange); switches automatically every 6 hours."
+            color1={effectiveTopNav1}
+            color2={effectiveTopNav2}
+            defaultPreview1="#FB923C"
+            defaultPreview2="#2563EB"
+            activeSlot={slotIndex}
+            onChangeColor1={setTopNavColor1Draft}
+            onChangeColor2={setTopNavColor2Draft}
+          />
+          <DualNavColorCard
+            title="2nd Navbar Colors (Category Links Bar)"
+            description="Select 2 colors for the category bar; switches automatically every 6 hours."
+            color1={effectiveSubNav1}
+            color2={effectiveSubNav2}
+            defaultPreview1="#C2410C"
+            defaultPreview2="#1E40AF"
+            activeSlot={slotIndex}
+            onChangeColor1={setSubNavColor1Draft}
+            onChangeColor2={setSubNavColor2Draft}
+          />
+        </div>
+
+        {/* Save & Reset Footer for Hero & Navbar Colors */}
+        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-[#E5E5E6]">
+          {hasAnyThemeOverride && (
+            <button
+              type="button"
+              onClick={handleResetThemeSettings}
+              disabled={updateSettingsMutation.isPending}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[#E5E5E6] bg-white hover:bg-gray-50 text-[#42454D] text-[13px] font-medium cursor-pointer disabled:opacity-50"
+              title="Reset all hero and navbar colors to default"
+            >
+              <RotateCcw size={13} />
+              <span>Reset All</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleSaveThemeSettings}
+            disabled={updateSettingsMutation.isPending}
+            className="px-5 py-2 rounded-sm bg-[#2b323b] hover:bg-black text-white text-[13px] font-semibold cursor-pointer disabled:opacity-50"
+          >
+            {updateSettingsMutation.isPending ? 'Saving Colors...' : 'Save Hero & Navbar Colors'}
+          </button>
         </div>
       </div>
 

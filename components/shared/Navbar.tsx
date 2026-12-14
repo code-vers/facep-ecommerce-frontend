@@ -6,8 +6,15 @@ import { useState, useEffect, useRef, useSyncExternalStore, useMemo } from "reac
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCartStore } from "@/contexts/CartContext";
+import { useHeroSectionSettings } from "@/hooks/api/useHeroCard";
 import { useMyOrders } from "@/hooks/api/useOrder";
 import { formatOrderImageUrl, BackendOrder } from "@/lib/api/order";
+import {
+  getHexBrightness,
+  isLightHexColor,
+  resolveAlternatingColor,
+  useSixHourSlot,
+} from "@/lib/navTheme";
 import { toast } from "sonner";
 import {
   RotateCcw,
@@ -63,7 +70,7 @@ interface BuyAgainPreviewItem {
   lastDeliveredDate: string;
 }
 
-function AccountBlock() {
+function AccountBlock({ isLightSurface = true }: { isLightSurface?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -196,12 +203,22 @@ function AccountBlock() {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex shrink-0 flex-col items-start gap-0.5 text-left cursor-pointer py-1 px-2 rounded-md hover:bg-white/75 transition-colors select-none"
+        className={`flex shrink-0 flex-col items-start gap-0.5 text-left cursor-pointer py-1 px-2 rounded-md transition-colors select-none ${
+          isLightSurface ? 'hover:bg-white/60' : 'hover:bg-white/15'
+        }`}
       >
-        <span className="text-[12px] leading-tight text-[#292524] xl:text-[13px] truncate max-w-37.5">
+        <span
+          className={`text-[12px] leading-tight xl:text-[13px] truncate max-w-37.5 ${
+            isLightSurface ? 'text-[#292524]' : 'text-white/80'
+          }`}
+        >
           {isLoggedIn ? (session?.user?.name ? `Hello, ${session.user.name.split(' ')[0]}` : 'Hello,') : 'Hello, sign in'}
         </span>
-        <span className="flex items-center gap-1 text-[14px] leading-tight font-bold text-[#1C1917] hover:text-[#7C2D12] xl:text-[15px] whitespace-nowrap">
+        <span
+          className={`flex items-center gap-1 text-[14px] leading-tight font-bold xl:text-[15px] whitespace-nowrap ${
+            isLightSurface ? 'text-[#1C1917]' : 'text-white'
+          }`}
+        >
           Account &amp; Lists
           <ChevronDownIcon />
         </span>
@@ -550,7 +567,13 @@ function DropdownProductItem({
   );
 }
 
-function NavbarSearch() {
+function NavbarSearch({
+  hasCustomBg = false,
+  isVeryDarkBg = false,
+}: {
+  hasCustomBg?: boolean;
+  isVeryDarkBg?: boolean;
+}) {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -651,17 +674,25 @@ function NavbarSearch() {
     <div ref={searchContainerRef} className="relative order-2 flex min-w-0 w-full lg:order-1 lg:flex-1">
       <form
         onSubmit={handleSubmit}
-        className="flex min-w-0 w-full items-center rounded-md border border-[#EA580C]/50 bg-white shadow-xs transition-all focus-within:border-[#C2410C] focus-within:ring-2 focus-within:ring-[#C2410C]/25 overflow-hidden"
+        className={`flex min-w-0 w-full items-center rounded-md border bg-white shadow-xs transition-all overflow-hidden ${
+          hasCustomBg
+            ? 'border-black/15 focus-within:border-[#0F172A] focus-within:ring-2 focus-within:ring-black/15'
+            : 'border-[#EA580C]/50 focus-within:border-[#C2410C] focus-within:ring-2 focus-within:ring-[#C2410C]/25'
+        }`}
       >
         <button
           type="button"
           onClick={handleToggleAll}
           aria-expanded={isAllOpen}
           aria-label="Toggle all products menu"
-          className={`h-9.5 sm:h-10 shrink-0 items-center gap-1 px-2.5 sm:px-3 text-[13px] sm:text-[14px] leading-[1.2] border-r border-[#FDBA74] transition-colors cursor-pointer select-none flex ${
-            isAllOpen
-              ? 'bg-[#FED7AA] text-[#7C2D12] font-semibold'
-              : 'bg-[#FFF7ED] text-[#9A3412] hover:bg-[#FFEDD5]'
+          className={`h-9.5 sm:h-10 shrink-0 items-center gap-1 px-2.5 sm:px-3 text-[13px] sm:text-[14px] leading-[1.2] border-r transition-colors cursor-pointer select-none flex ${
+            hasCustomBg
+              ? isAllOpen
+                ? 'border-gray-200 bg-gray-200 text-gray-900 font-semibold'
+                : 'border-gray-200 bg-gray-100 text-gray-700 hover:bg-gray-200'
+              : isAllOpen
+                ? 'border-[#FDBA74] bg-[#FED7AA] text-[#7C2D12] font-semibold'
+                : 'border-[#FDBA74] bg-[#FFF7ED] text-[#9A3412] hover:bg-[#FFEDD5]'
           }`}
         >
           <span>All</span>
@@ -710,7 +741,13 @@ function NavbarSearch() {
 
         <button
           type="submit"
-          className="flex h-9.5 sm:h-10 shrink-0 items-center justify-center bg-[#C2410C] px-4 sm:px-4.5 text-white hover:bg-[#9A3412] active:bg-[#7C2D12] transition-colors cursor-pointer"
+          className={`flex h-9.5 sm:h-10 shrink-0 items-center justify-center px-4 sm:px-4.5 text-white transition-colors cursor-pointer ${
+            hasCustomBg
+              ? isVeryDarkBg
+                ? 'bg-[#2563EB] hover:bg-[#1D4ED8]'
+                : 'bg-[#0F172A] hover:bg-black'
+              : 'bg-[#C2410C] hover:bg-[#9A3412] active:bg-[#7C2D12]'
+          }`}
           aria-label="Search"
         >
           <SearchIcon />
@@ -817,6 +854,8 @@ const emptySubscribe = () => () => {};
 
 export default function Navbar() {
   const { items } = useCartStore();
+  const { data: heroSettings } = useHeroSectionSettings();
+  const slotIndex = useSixHourSlot();
   const isClient = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -825,12 +864,42 @@ export default function Navbar() {
 
   const cartItemsCount = isClient ? items.reduce((acc, item) => acc + item.quantity, 0) : 0;
 
+  const activeTopColor = resolveAlternatingColor(
+    heroSettings?.topNavColor1,
+    heroSettings?.topNavColor2,
+    slotIndex,
+  );
+  const hasCustomBg = Boolean(activeTopColor);
+  const isLightSurface = activeTopColor ? isLightHexColor(activeTopColor) : true;
+  const isVeryDarkBg = activeTopColor ? getHexBrightness(activeTopColor) < 0.2 : false;
+
+  const badgeClasses = hasCustomBg
+    ? isVeryDarkBg
+      ? 'bg-[#2563EB] text-white'
+      : 'bg-[#0F172A] text-white'
+    : 'bg-[#C2410C] text-white';
+
+  const navLinkClasses = hasCustomBg
+    ? isLightSurface
+      ? 'text-[#1C1917] hover:bg-white/60'
+      : 'text-white hover:bg-white/15'
+    : 'text-[#1C1917] hover:text-[#7C2D12] hover:bg-white/45';
+
   return (
-    <header className="w-full bg-linear-to-r from-[#FDBA74] via-[#FCA55D] to-[#FB923C] text-[#1C1917] border-b border-[#EA580C]/40">
+    <header
+      className={`w-full transition-colors duration-500 ${
+        hasCustomBg
+          ? isLightSurface
+            ? 'text-[#1C1917] border-b border-black/10'
+            : 'text-white border-b border-black/20'
+          : 'bg-linear-to-r from-[#FDBA74] via-[#FCA55D] to-[#FB923C] text-[#1C1917] border-b border-[#EA580C]/40'
+      }`}
+      style={activeTopColor ? { backgroundColor: activeTopColor } : undefined}
+    >
       <div className="flex w-full flex-col gap-2.5 px-2.5 py-2 sm:px-3.5 sm:py-2.5 md:px-4 lg:flex-row lg:items-center lg:gap-4 xl:gap-6">
         <div className="flex items-center justify-between gap-4 lg:shrink-0">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 transition-opacity hover:opacity-90 rounded-md" aria-label="Facep home">
-            <div className="relative h-9.5 w-28 sm:h-10.5 sm:w-31 md:h-11.5 md:w-34 xl:h-12 xl:w-35 overflow-hidden rounded-md bg-white border border-[#EA580C]/30 p-1 shadow-xs">
+            <div className="relative h-9.5 w-28 sm:h-10.5 sm:w-31 md:h-11.5 md:w-34 xl:h-12 xl:w-35 overflow-hidden rounded-md bg-white border border-black/10 p-1 shadow-xs">
               <Image
                 src="/logo1.jpg"
                 alt="Facep"
@@ -842,9 +911,9 @@ export default function Navbar() {
           </Link>
 
           <div className="flex items-center gap-3 lg:hidden">
-            <Link href="/cart" className="flex items-center gap-1 text-[#1C1917] hover:text-[#7C2D12] transition-colors">
+            <Link href="/cart" className={`flex items-center gap-1 px-1.5 py-1 rounded-md transition-colors ${navLinkClasses}`}>
               <CartIcon />
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-[10px] bg-[#C2410C] px-1.5 text-[12px] leading-[1.3] font-semibold text-white">
+              <span className={`flex h-5 min-w-5 items-center justify-center rounded-[10px] px-1.5 text-[12px] leading-[1.3] font-semibold ${badgeClasses}`}>
                 {cartItemsCount}
               </span>
             </Link>
@@ -852,18 +921,18 @@ export default function Navbar() {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-6 xl:gap-8">
-          <NavbarSearch />
+          <NavbarSearch hasCustomBg={hasCustomBg} isVeryDarkBg={isVeryDarkBg} />
 
           <div className="order-1 hidden shrink-0 items-center gap-4 lg:order-2 lg:flex xl:gap-6">
-            <AccountBlock />
-            <Link href="/orders" className="shrink-0 text-[14px] leading-[1.2] font-bold text-[#1C1917] xl:text-[15px] hover:text-[#7C2D12] px-2 py-1 rounded-md hover:bg-white/45 transition-colors">
+            <AccountBlock isLightSurface={isLightSurface} />
+            <Link href="/orders" className={`shrink-0 text-[14px] leading-[1.2] font-bold xl:text-[15px] px-2 py-1 rounded-md transition-colors ${navLinkClasses}`}>
               Returns &amp; Orders
             </Link>
 
-            <Link href="/cart" className="flex shrink-0 items-center justify-center gap-1.5 text-[#1C1917] hover:text-[#7C2D12] px-2 py-1 rounded-md hover:bg-white/45 transition-colors">
+            <Link href="/cart" className={`flex shrink-0 items-center justify-center gap-1.5 px-2 py-1 rounded-md transition-colors ${navLinkClasses}`}>
               <CartIcon />
               <span className="hidden text-[14px] leading-[1.2] font-bold xl:inline xl:text-[15px]">Cart</span>
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-[10px] bg-[#C2410C] px-1.5 py-0.5 text-[12px] leading-[1.3] font-semibold text-white">
+              <span className={`flex h-5 min-w-5 items-center justify-center rounded-[10px] px-1.5 py-0.5 text-[12px] leading-[1.3] font-semibold ${badgeClasses}`}>
                 {cartItemsCount}
               </span>
             </Link>

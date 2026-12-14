@@ -3,6 +3,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Menu } from 'lucide-react';
 import AllCategoriesDrawer from '@/components/shared/AllCategoriesDrawer';
+import { useHeroSectionSettings } from '@/hooks/api/useHeroCard';
+import { isLightHexColor, resolveAlternatingColor, useSixHourSlot } from '@/lib/navTheme';
 import TopNavItem from './top-nav/TopNavItem';
 import EarlyDealsPopover from './top-nav/EarlyDealsPopover';
 import HolidayDealsPopover from './top-nav/HolidayDealsPopover';
@@ -37,60 +39,60 @@ const navItems: NavItemConfig[] = [
     label: 'Early Deals',
     href: '/early-deals',
     dropdown: 'early',
-    badgeClass: 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A] hover:bg-[#FDE68A]',
+    badgeClass: 'bg-[#92400E] text-white border-[#B45309] hover:bg-[#78350F]',
   },
   {
     label: 'Holiday Deals',
     href: '/holiday-deals',
     dropdown: 'holiday',
-    badgeClass: 'bg-[#FFE4E6] text-[#9F1239] border-[#FECDD3] hover:bg-[#FECDD3]',
+    badgeClass: 'bg-[#9F1239] text-white border-[#BE123C] hover:bg-[#881337]',
   },
   {
     label: 'Special Products',
     href: '/special-products',
     dropdown: 'special',
-    badgeClass: 'bg-[#EDE9FE] text-[#5B21B6] border-[#DDD6FE] hover:bg-[#DDD6FE]',
+    badgeClass: 'bg-[#5B21B6] text-white border-[#6D28D9] hover:bg-[#4C1D95]',
   },
   // { label: 'Coupons', href: '/coupons' },
   {
     label: 'Orders',
     href: '/orders',
     dropdown: 'orders',
-    badgeClass: 'bg-[#E0F2FE] text-[#075985] border-[#BAE6FD] hover:bg-[#BAE6FD]',
+    badgeClass: 'bg-[#075985] text-white border-[#0369A1] hover:bg-[#0C4A6E]',
   },
   {
     label: 'Buy Again',
     href: '/buy-again',
     dropdown: 'buy-again',
-    badgeClass: 'bg-[#D1FAE5] text-[#065F46] border-[#A7F3D0] hover:bg-[#A7F3D0]',
+    badgeClass: 'bg-[#065F46] text-white border-[#047857] hover:bg-[#064E3B]',
   },
   {
     label: 'Browsing History',
     href: '/browsing-history',
     dropdown: 'history',
-    badgeClass: 'bg-[#E0E7FF] text-[#3730A3] border-[#C7D2FE] hover:bg-[#C7D2FE]',
+    badgeClass: 'bg-[#3730A3] text-white border-[#4338CA] hover:bg-[#312E81]',
   },
   {
     label: 'Toys & Games',
     href: '/toys-and-games',
     dropdown: 'toys',
-    badgeClass: 'bg-[#FCE7F3] text-[#9D174D] border-[#FBCFE8] hover:bg-[#FBCFE8]',
+    badgeClass: 'bg-[#9D174D] text-white border-[#BE185D] hover:bg-[#831843]',
   },
   // {
   //   label: 'Groceries',
   //   href: '/groceries',
   //   dropdown: 'groceries',
-  //   badgeClass: 'bg-[#ECFCCB] text-[#3F6212] border-[#D9F99D] hover:bg-[#D9F99D]',
+  //   badgeClass: 'bg-[#3F6212] text-white border-[#4D7C0F] hover:bg-[#365314]',
   // },
   {
     label: 'Become a Seller',
     href: '/seller',
-    badgeClass: 'bg-[#CCFBF1] text-[#115E59] border-[#99F6E4] hover:bg-[#99F6E4]',
+    badgeClass: 'bg-[#115E59] text-white border-[#0F766E] hover:bg-[#134E4A]',
   },
   {
     label: 'Customer Service',
     href: '/customer-service',
-    badgeClass: 'bg-[#F1F5F9] text-[#1E293B] border-[#E2E8F0] hover:bg-[#E2E8F0]',
+    badgeClass: 'bg-[#1E293B] text-white border-[#334155] hover:bg-[#0F172A]',
   },
 ];
 
@@ -98,6 +100,15 @@ export default function TopNavLinks() {
   const [isCategoryDrawerOpen, setIsCategoryDrawerOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<NavDropdownType | null>(null);
   const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const { data: heroSettings } = useHeroSectionSettings();
+  const slotIndex = useSixHourSlot();
+
+  const activeSubColor = resolveAlternatingColor(
+    heroSettings?.subNavColor1,
+    heroSettings?.subNavColor2,
+    slotIndex,
+  );
+  const isLightSubNav = activeSubColor ? isLightHexColor(activeSubColor) : false;
 
   const clearTimer = () => {
     if (closeTimerRef.current) {
@@ -130,7 +141,16 @@ export default function TopNavLinks() {
   }, []);
 
   return (
-    <section className="relative w-full bg-linear-to-r from-[#C2410C] via-[#D94E14] to-[#C2410C] text-white border-b border-[#9A3412]/30 select-none">
+    <section
+      className={`relative w-full select-none transition-colors duration-500 ${
+        activeSubColor
+          ? isLightSubNav
+            ? 'text-[#1C1917] border-b border-black/10'
+            : 'text-white border-b border-black/20'
+          : 'bg-linear-to-r from-[#C2410C] via-[#D94E14] to-[#C2410C] text-white border-b border-[#9A3412]/30'
+      }`}
+      style={activeSubColor ? { backgroundColor: activeSubColor } : undefined}
+    >
       <div className="w-full px-2.5 sm:px-3.5 md:px-4">
         <nav
           aria-label="Secondary navigation"
@@ -143,6 +163,7 @@ export default function TopNavLinks() {
               href={item.href}
               icon={item.isDrawerTrigger ? Menu : undefined}
               badgeClass={item.badgeClass}
+              isLightSurface={isLightSubNav}
               onClick={item.isDrawerTrigger ? () => setIsCategoryDrawerOpen(true) : undefined}
               hasDropdown={Boolean(item.dropdown)}
               isOpen={activeDropdown === item.dropdown}
